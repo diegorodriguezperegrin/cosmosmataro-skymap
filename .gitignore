@@ -9,10 +9,13 @@ captures/
 
 tools/bin/
 app/no-checkin.properties
+keystore.properties
 app/src/gms/google-services.json
 app/src/gms/google-services.json*
 app/gen/
 *.keystore
+*.jks
+*.aab
 datamodel/bin/build_log_*.txt
 
 # Temporary logs, apks, and build caches

@@ -4,8 +4,6 @@ plugins {
     alias(libs.plugins.kotlin.kapt)
 }
 
-
-
 /**
  * Locate (and possibly download) a JDK used to build your kotlin
  * source code. This also acts as a default for sourceCompatibility,
@@ -39,7 +37,7 @@ android {
      * this API level and lower.
      */
 
-    compileSdk = 35
+    compileSdk = 36
 
     /**
      * The defaultConfig block encapsulates default settings and entries for all
@@ -52,7 +50,7 @@ android {
         // Uniquely identifies the package for publishing.
         applicationId = "org.cosmosmataro.skymap"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 12
         versionName = "1.0.12"
         
@@ -68,7 +66,15 @@ android {
 
     signingConfigs {
         release {
-            if (project.file('no-checkin.properties').exists()) {
+            def keystorePropsFile = rootProject.file('keystore.properties')
+            if (keystorePropsFile.exists()) {
+                Properties properties = new Properties()
+                properties.load(new FileInputStream(keystorePropsFile))
+                storeFile rootProject.file(properties.getProperty('storeFile'))
+                storePassword properties.getProperty('storePassword')
+                keyPassword properties.getProperty('keyPassword')
+                keyAlias properties.getProperty('keyAlias')
+            } else if (project.file('no-checkin.properties').exists()) {
                 Properties properties = new Properties()
                 // Sky Map devs should create this file with the signing passwords
                 properties.load(project.file('no-checkin.properties').newDataInputStream())
@@ -84,16 +90,21 @@ android {
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard.cfg'
-            if (file('no-checkin.properties').exists()) {
+            def keystorePropsFile = rootProject.file('keystore.properties')
+            if (keystorePropsFile.exists() || file('no-checkin.properties').exists()) {
                 signingConfig signingConfigs.release
+            }
+            ndk {
+                debugSymbolLevel "FULL"
             }
             resValue "string", "search_suggest_authority", "org.cosmosmataro.skymap.searchterms"
             manifestPlaceholders = [appName: "@string/app_name"]
         }
         debug {
             applicationIdSuffix ".debug"
+            versionNameSuffix "-dev"
             resValue "string", "search_suggest_authority", "org.cosmosmataro.skymap.debug.searchterms"
-            manifestPlaceholders = [appName: "Sky Map (Dev)"]
+            manifestPlaceholders = [appName: "Cosmos Sky Map Dev"]
         }
     }
 
