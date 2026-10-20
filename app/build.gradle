@@ -108,21 +108,6 @@ android {
         }
     }
 
-    flavorDimensions = ["sourciness"]
-    productFlavors {
-        // includes gms Google services
-        gms {
-            
-            dimension "sourciness"
-        }
-
-        // uses only open source software
-        fdroid {
-            
-            dimension "sourciness"
-        }
-    }
-
     lintOptions {
         // TODO: fix the lint errors
         abortOnError false
