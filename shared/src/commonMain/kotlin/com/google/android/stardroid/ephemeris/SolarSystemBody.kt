@@ -141,6 +141,9 @@ enum class SolarSystemBody(
 
     // New method to get coordinates directly (supporting VSOP87 & ELP2000)
     fun getHeliocentricCoordinates(date: Long): Vector3 {
+        if (this == Sun) {
+            return Vector3(0f, 0f, 0f)
+        }
         if (this == Moon) {
             // Moon is Geocentric in ELP2000.
             // Moon_Helio = Earth_Helio + Moon_Geo
@@ -150,11 +153,8 @@ enum class SolarSystemBody(
         }
         
         // Hybrid Approach: Try VSOP87, fallback to Kepler
-        return try {
-            VSOP87PlanetaryTheory.getHeliocentricCoordinates(this, date)
-        } catch (e: NotImplementedError) {
-            com.google.android.stardroid.math.heliocentricCoordinatesFromOrbitalElements(this.getOrbitalElements(date))
-        }
+        val vsopCoords = VSOP87PlanetaryTheory.getHeliocentricCoordinates(this, date)
+        return vsopCoords ?: com.google.android.stardroid.math.heliocentricCoordinatesFromOrbitalElements(this.getOrbitalElements(date))
     }
 
 

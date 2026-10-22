@@ -24,6 +24,8 @@ class MilkyWayManager(layer: Int, textureManager: TextureManager) :
     // Matrices for rendering
     private val mViewMatrix = FloatArray(16)
     private val mProjectionMatrix = FloatArray(16)
+    private val mViewProj = FloatArray(16)
+    private val mMvp = FloatArray(16)
 
     fun setCamera(viewM: FloatArray, projM: FloatArray) {
         System.arraycopy(viewM, 0, mViewMatrix, 0, 16)
@@ -186,16 +188,13 @@ class MilkyWayManager(layer: Int, textureManager: TextureManager) :
         
         // Calculate MVP Matrix
         // MVP = Projection * View * Model(Rotation)
-        val viewProj = FloatArray(16)
-        android.opengl.Matrix.multiplyMM(viewProj, 0, mProjectionMatrix, 0, mViewMatrix, 0)
-        
-        val mvp = FloatArray(16)
+        android.opengl.Matrix.multiplyMM(mViewProj, 0, mProjectionMatrix, 0, mViewMatrix, 0)
         val model = mRotationMatrix!!.floatArray
-        android.opengl.Matrix.multiplyMM(mvp, 0, viewProj, 0, model, 0)
+        android.opengl.Matrix.multiplyMM(mMvp, 0, mViewProj, 0, model, 0)
 
         // Set Uniforms
-        shader.setUniforms(mvp, mTextureID, 1f, 1f, 1f, 1f)
-        shader.setNightMode(false) // TODO: Get actual night mode?
+        shader.setUniforms(mMvp, mTextureID, 1f, 1f, 1f, 1f)
+        shader.setNightMode(renderState?.nightVisionMode ?: false)
 
         // GL State
         android.opengl.GLES20.glDisable(android.opengl.GLES20.GL_CULL_FACE)

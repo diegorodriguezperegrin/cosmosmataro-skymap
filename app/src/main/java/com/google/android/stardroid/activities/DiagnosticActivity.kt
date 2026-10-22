@@ -6,7 +6,8 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.location.LocationManager
 import android.net.ConnectivityManager
-import android.net.NetworkInfo
+import android.net.NetworkCapabilities
+import androidx.core.content.ContextCompat
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -119,7 +120,7 @@ class DiagnosticActivity : InjectableActivity(), SensorEventListener {
 
     private fun onResumeSensors() {
         accelSensor = sensorManager!!.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-        val absentSensorColor = resources.getColor(R.color.absent_sensor)
+        val absentSensorColor = ContextCompat.getColor(this, R.color.absent_sensor)
         if (accelSensor == null) {
             setColor(R.id.diagnose_accelerometer_values_txt, absentSensorColor)
         } else {
@@ -159,9 +160,9 @@ class DiagnosticActivity : InjectableActivity(), SensorEventListener {
         // TODO(johntaylor): add other things like number of satellites and status
         var gpsStatusMessage: String
         try {
-            val gps = locationManager!!.getProvider(LocationManager.GPS_PROVIDER)
-            val gpsStatus = locationManager!!.isProviderEnabled(LocationManager.GPS_PROVIDER)
-            gpsStatusMessage = if (gps == null) {
+            val hasGps = locationManager?.allProviders?.contains(LocationManager.GPS_PROVIDER) == true
+            val gpsStatus = locationManager?.isProviderEnabled(LocationManager.GPS_PROVIDER) == true
+            gpsStatusMessage = if (!hasGps) {
                 getString(R.string.no_gps)
             } else {
                 if (gpsStatus) getString(R.string.enabled) else getString(R.string.disabled)
@@ -284,15 +285,15 @@ class DiagnosticActivity : InjectableActivity(), SensorEventListener {
     }
 
     private fun updateNetwork() {
-        val activeNetwork = connectivityManager!!.activeNetworkInfo
-        val isConnected = activeNetwork != null &&
-                activeNetwork.isConnectedOrConnecting
+        val cm = connectivityManager
+        val activeNet = cm?.activeNetwork
+        val caps = if (activeNet != null) cm.getNetworkCapabilities(activeNet) else null
+        val isConnected = caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
         var message = if (isConnected) getString(R.string.connected) else getString(R.string.disconnected)
         if (isConnected) {
-            if (activeNetwork!!.type == ConnectivityManager.TYPE_WIFI) {
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
                 message += getString(R.string.wifi)
-            }
-            if (activeNetwork.type == ConnectivityManager.TYPE_MOBILE) {
+            } else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) {
                 message += getString(R.string.cell_network)
             }
         }

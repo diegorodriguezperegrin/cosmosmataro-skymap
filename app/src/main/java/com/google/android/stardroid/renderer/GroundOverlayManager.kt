@@ -24,6 +24,8 @@ class GroundOverlayManager(layer: Int, textureManager: TextureManager) :
     // Matrices for rendering
     private val mViewMatrix = FloatArray(16)
     private val mProjectionMatrix = FloatArray(16)
+    private val mViewProj = FloatArray(16)
+    private val mMvp = FloatArray(16)
     
     // Orientation vectors (J2000)
     private var mZenith = Vector3(0f, 0f, 1f)
@@ -247,15 +249,13 @@ class GroundOverlayManager(layer: Int, textureManager: TextureManager) :
         }
 
         // MVP
-        val viewProj = FloatArray(16)
-        android.opengl.Matrix.multiplyMM(viewProj, 0, mProjectionMatrix, 0, mViewMatrix, 0)
-        val mvp = FloatArray(16)
+        android.opengl.Matrix.multiplyMM(mViewProj, 0, mProjectionMatrix, 0, mViewMatrix, 0)
         val model = mRotationMatrix!!.floatArray
-        android.opengl.Matrix.multiplyMM(mvp, 0, viewProj, 0, model, 0)
+        android.opengl.Matrix.multiplyMM(mMvp, 0, mViewProj, 0, model, 0)
 
         // Uniforms: Black, Alpha 0.5 (Semi-transparent)
         // (r, g, b, a) -> Multiplied by texture.
-        shader.setUniforms(mvp, mTextureID, 0f, 0f, 0f, 0.5f) 
+        shader.setUniforms(mMvp, mTextureID, 0f, 0f, 0f, 0.5f) 
         
         // Disable Cull Face to ensure visibility from inside
         android.opengl.GLES20.glDisable(android.opengl.GLES20.GL_CULL_FACE)

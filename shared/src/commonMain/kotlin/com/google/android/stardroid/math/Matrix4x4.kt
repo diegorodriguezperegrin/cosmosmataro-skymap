@@ -25,8 +25,18 @@ data class Matrix4x4(private val contents: FloatArray) {
     val floatArray = FloatArray(16)
 
     init {
-        assert(contents.size == 16)
+        require(contents.size == 16) { "Matrix4x4 requires a 16-element FloatArray, got size: ${contents.size}" }
         contents.copyInto(floatArray, 0, 0, 16)
+    }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is Matrix4x4) return false
+        return floatArray.contentEquals(other.floatArray)
+    }
+
+    override fun hashCode(): Int {
+        return floatArray.contentHashCode()
     }
 
     operator fun times(mat2 : Matrix4x4): Matrix4x4 {
@@ -203,12 +213,10 @@ data class Matrix4x4(private val contents: FloatArray) {
             )
         }
 
-        // TODO(johntaylor): inline and remove this once we're fully on Kotlin.
         fun times(mat1: Matrix4x4, mat2: Matrix4x4): Matrix4x4 {
             return mat1 * mat2
         }
 
-        // TODO(johntaylor): inline and remove this once we're fully on Kotlin.
         fun multiplyMV(mat: Matrix4x4, v: Vector3): Vector3 {
             return mat * v
         }
@@ -229,9 +237,10 @@ data class Matrix4x4(private val contents: FloatArray) {
             return trans
         }
     }
+
     // Added to support unprojection logic in PointSourceComparator
     fun multiplyMMV(result: FloatArray, resultOffset: Int, v: FloatArray, vOffset: Int) {
-      val m = floatArray
+        val m = floatArray
         // Row 0
         result[resultOffset + 0] = m[0] * v[vOffset + 0] + m[4] * v[vOffset + 1] + m[8] * v[vOffset + 2] + m[12] * v[vOffset + 3]
         // Row 1

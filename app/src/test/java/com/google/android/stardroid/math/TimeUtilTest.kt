@@ -132,6 +132,21 @@ class TimeUtilTest {
             .of(3.58f * HOURS_TO_DEGREES)
     }
 
+    @Test
+    fun testClockTimeFromHrs() {
+        val hms1 = clockTimeFromHrs(12.0)
+        assertThat(hms1).isEqualTo(intArrayOf(12, 0, 0))
+
+        val hms2 = clockTimeFromHrs(12.0 + 30.0 / 60.0 + 30.0 / 3600.0)
+        assertThat(hms2).isEqualTo(intArrayOf(12, 30, 30))
+
+        val hms3 = clockTimeFromHrs(3661.0 / 3600.0)
+        assertThat(hms3).isEqualTo(intArrayOf(1, 1, 1))
+
+        val hms4 = clockTimeFromHrs(23.0 + 59.0 / 60.0 + 59.0 / 3600.0)
+        assertThat(hms4).isEqualTo(intArrayOf(23, 59, 59))
+    }
+
     companion object {
         private const val TOL = 0.0001 // Tolerance for Julian Date calculations
         private const val LMST_TOL = 0.15f // Tolerance for LMST calculation

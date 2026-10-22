@@ -29,6 +29,8 @@ import javax.microedition.khronos.opengles.GL10
 class CrosshairOverlay {
     private var mQuad: TexturedQuad? = null
     private var mTex: TextureReference? = null
+    private val model = FloatArray(16)
+    private val mvp = FloatArray(16)
 
     fun reloadTextures(gl: GL10, res: Resources?, textureManager: TextureManager) {
         // Load the crosshair texture.
@@ -54,11 +56,8 @@ class CrosshairOverlay {
             return
         }
 
-        val model = FloatArray(16)
         Matrix.setIdentityM(model, 0)
         Matrix.translateM(model, 0, position.x, position.y, 0f)
-
-        val mvp = FloatArray(16)
         Matrix.multiplyMM(mvp, 0, projectionMatrix, 0, model, 0)
 
         val period = 1000

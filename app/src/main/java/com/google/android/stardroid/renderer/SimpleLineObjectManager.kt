@@ -17,7 +17,7 @@ import android.opengl.GLES20
 import com.google.android.stardroid.renderables.HairlinePrimitive
 import com.google.android.stardroid.renderer.shader.LineShaderProgram
 import com.google.android.stardroid.renderer.util.IndexBuffer
-import com.google.android.stardroid.renderer.util.NightVisionColorBuffer
+import com.google.android.stardroid.renderer.util.ColorBuffer
 import com.google.android.stardroid.renderer.util.TexCoordBuffer
 import com.google.android.stardroid.renderer.util.TextureManager
 import com.google.android.stardroid.renderer.util.VertexBuffer
@@ -28,7 +28,7 @@ import javax.microedition.khronos.opengles.GL11
 class SimpleLineObjectManager(layer: Int, textureManager: TextureManager) :
     RendererObjectManager(layer, textureManager) {
     private val mVertexBuffer = VertexBuffer(false)
-    private val mColorBuffer = NightVisionColorBuffer(false)
+    private val mColorBuffer = ColorBuffer(false)
     private val mIndexBuffer = IndexBuffer(false)
     private val mTexCoordBuffer = TexCoordBuffer(false) // Not strictly needed but Shader requires it
     private var shaderProgram: LineShaderProgram? = null
@@ -101,7 +101,7 @@ class SimpleLineObjectManager(layer: Int, textureManager: TextureManager) :
         
         val gl11 = gl as GL11
         mVertexBuffer.bindToAttribute(gl11, shaderProgram!!.aPositionLocation)
-        mColorBuffer.bindToAttribute(gl11, shaderProgram!!.aColorLocation, false)
+        mColorBuffer.bindToAttribute(gl11, shaderProgram!!.aColorLocation)
         mTexCoordBuffer.bindToAttribute(gl11, shaderProgram!!.aTexCoordLocation)
 
         GLES20.glLineWidth(1f) // Standard hairline

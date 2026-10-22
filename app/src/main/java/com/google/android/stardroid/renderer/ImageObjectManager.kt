@@ -35,7 +35,6 @@ class ImageObjectManager(layer: Int, manager: TextureManager) :
     private val mTexCoordBuffer = TexCoordBuffer(false)
     private var mImages = arrayOfNulls<Image>(0)
     private var mTextures = arrayOfNulls<TextureReference>(0)
-    private var mRedTextures = arrayOfNulls<TextureReference>(0)
 
     private var shaderProgram: TextureShaderProgram? = null
 
@@ -143,7 +142,6 @@ class ImageObjectManager(layer: Int, manager: TextureManager) :
             // If this is a full reload, all the textures were automatically deleted,
             // so just create new arrays so we won't try to delete the old ones again.
             mTextures = arrayOfNulls(images.size)
-            mRedTextures = arrayOfNulls(images.size)
         } else {
             // Process any queued updates.
             val reset = mUpdates.contains(UpdateType.Reset)
@@ -162,20 +160,16 @@ class ImageObjectManager(layer: Int, manager: TextureManager) :
                 if (mTextures[i] != null) {
                     mTextures[i]!!.delete(gl!!)
                 }
-                if (mRedTextures[i] != null) {
-                    mRedTextures[i]!!.delete(gl!!)
-                }
             }
 
-            // 2. Resize texture arrays if the number of images has changed
+            // 2. Resize texture array if the number of images has changed
             if (mTextures.size != images.size) {
                 mTextures = arrayOfNulls(images.size)
-                mRedTextures = arrayOfNulls(images.size)
             }
 
             // 3. Create new textures for the current images
             for (i in images.indices) {
-                val bmp = images[i]!!.bitmap
+                val bmp = images[i]!!.bitmap ?: continue
                 mTextures[i] = textureManager.createTexture(gl!!)
                 mTextures[i]!!.bind(gl)
                 gl.glTexParameterf(GL10.GL_TEXTURE_2D, GL10.GL_TEXTURE_MIN_FILTER, GL10.GL_LINEAR.toFloat())
@@ -191,26 +185,6 @@ class ImageObjectManager(layer: Int, manager: TextureManager) :
                     GL10.GL_CLAMP_TO_EDGE.toFloat()
                 )
                 GLUtils.texImage2D(GL10.GL_TEXTURE_2D, 0, bmp, 0)
-
-                val redPixels = createRedImage(bmp!!)
-                mRedTextures[i] = textureManager.createTexture(gl)
-                mRedTextures[i]!!.bind(gl)
-                gl.glTexParameterf(GL10.GL_TEXTURE_2D, GL10.GL_TEXTURE_MIN_FILTER, GL10.GL_LINEAR.toFloat())
-                gl.glTexParameterf(GL10.GL_TEXTURE_2D, GL10.GL_TEXTURE_MAG_FILTER, GL10.GL_LINEAR.toFloat())
-                gl.glTexParameterf(
-                    GL10.GL_TEXTURE_2D,
-                    GL10.GL_TEXTURE_WRAP_S,
-                    GL10.GL_CLAMP_TO_EDGE.toFloat()
-                )
-                gl.glTexParameterf(
-                    GL10.GL_TEXTURE_2D,
-                    GL10.GL_TEXTURE_WRAP_T,
-                    GL10.GL_CLAMP_TO_EDGE.toFloat()
-                )
-                gl.glTexImage2D(
-                    GL10.GL_TEXTURE_2D, 0, GL10.GL_RGBA, bmp.width, bmp.height,
-                    0, GL10.GL_RGBA, GL10.GL_UNSIGNED_BYTE, redPixels
-                )
             }
         }
     }
@@ -236,7 +210,6 @@ class ImageObjectManager(layer: Int, manager: TextureManager) :
             val mvp = renderState!!.transformToDeviceMatrix!!.floatArray
 
             val textures = mTextures
-            val redTextures = mRedTextures
 
             // Always use blending in GLES 2.0 for transparency if we lack discard
             android.opengl.GLES20.glEnable(android.opengl.GLES20.GL_BLEND)
@@ -249,13 +222,7 @@ class ImageObjectManager(layer: Int, manager: TextureManager) :
             android.opengl.GLES20.glDisable(android.opengl.GLES20.GL_CULL_FACE)
 
             for (i in textures.indices) {
-                val texToUse: TextureReference?
-                if (renderState!!.nightVisionMode) {
-                    texToUse = redTextures[i]
-                } else {
-                    texToUse = textures[i]
-                }
-
+                val texToUse = textures[i]
                 if (texToUse != null) {
                     // Bind texture to unit 0
                     shaderProgram!!.setUniforms(mvp, texToUse.textureId, 1f, 1f, 1f, 1f)
@@ -269,36 +236,8 @@ class ImageObjectManager(layer: Int, manager: TextureManager) :
             android.opengl.GLES20.glDisable(android.opengl.GLES20.GL_BLEND)
         }
 
-        // gl.glDisable(GL10.GL_TEXTURE_2D); // Invalid
-
-        // Disable attributes? VertexBuffer does not enable/disable, it just calls
-        // glVertexAttribPointer
-        // But we should clean up if we want to be safe, though SkyRenderer re-sets
-        // anyway.
         android.opengl.GLES20.glDisableVertexAttribArray(shaderProgram!!.aPositionLocation)
         android.opengl.GLES20.glDisableVertexAttribArray(shaderProgram!!.aTexCoordLocation)
-    }
-
-    private fun createRedImage(bmp: Bitmap): IntBuffer {
-        val width = bmp.width
-        val height = bmp.height
-        val numPixels = width * height
-        val pixels = IntArray(numPixels)
-        bmp.getPixels(pixels, 0, width, 0, 0, width, height)
-
-        val redPixelsBB = ByteBuffer.allocateDirect(4 * numPixels)
-        val redPixels = redPixelsBB.order(ByteOrder.nativeOrder()).asIntBuffer()
-        for (j in 0 until numPixels) {
-            val r = pixels[j] and 0xff
-            val g = pixels[j] shr 8 and 0xff
-            val b = pixels[j] shr 16 and 0xff
-            val alphaMask = pixels[j] and -0x1000000
-
-            redPixels.put(alphaMask or (r + g + b) / 3)
-        }
-
-        redPixels.position(0)
-        return redPixels
     }
 
     private class Image {

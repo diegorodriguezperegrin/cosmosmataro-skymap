@@ -18,9 +18,44 @@ import com.google.android.stardroid.math.Matrix4x4.Companion.createIdentity
 import com.google.android.stardroid.math.Matrix4x4.Companion.createRotation
 import com.google.android.stardroid.math.Matrix4x4.Companion.createScaling
 import com.google.android.stardroid.math.Matrix4x4.Companion.createTranslation
+import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class Matrix4x4Test {
+    @Test
+    fun testMatrixEqualityAndHashCode() {
+        val arr1 = floatArrayOf(
+            1f, 0f, 0f, 0f,
+            0f, 1f, 0f, 0f,
+            0f, 0f, 1f, 0f,
+            0f, 0f, 0f, 1f
+        )
+        val arr2 = floatArrayOf(
+            1f, 0f, 0f, 0f,
+            0f, 1f, 0f, 0f,
+            0f, 0f, 1f, 0f,
+            0f, 0f, 0f, 1f
+        )
+        val m1 = Matrix4x4(arr1)
+        val m2 = Matrix4x4(arr2)
+        assertThat(m1).isEqualTo(m2)
+        assertThat(m1.hashCode()).isEqualTo(m2.hashCode())
+
+        val arr3 = floatArrayOf(
+            2f, 0f, 0f, 0f,
+            0f, 1f, 0f, 0f,
+            0f, 0f, 1f, 0f,
+            0f, 0f, 0f, 1f
+        )
+        val m3 = Matrix4x4(arr3)
+        assertThat(m1).isNotEqualTo(m3)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun testInvalidSizeThrows() {
+        Matrix4x4(floatArrayOf(1f, 2f, 3f))
+    }
+
     @Test
     fun testMultiplyByIdentity() {
         val identity = createIdentity()

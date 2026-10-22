@@ -49,6 +49,9 @@ import androidx.core.app.ActivityCompat
 import androidx.appcompat.widget.SearchView
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
@@ -284,7 +287,10 @@ class DynamicStarMapActivity : InjectableActivity(), OnSharedPreferenceChangeLis
                     WindowManager.LayoutParams.FLAG_FULLSCREEN
         )
          */
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        insetsController.hide(WindowInsetsCompat.Type.systemBars())
 
         // Modern Fullscreen / Immersive Mode implementation
 
@@ -327,6 +333,7 @@ class DynamicStarMapActivity : InjectableActivity(), OnSharedPreferenceChangeLis
         setDefaultKeyMode(DEFAULT_KEYS_SEARCH_LOCAL)
         val pm = ContextCompat.getSystemService(this, PowerManager::class.java)
         if (pm != null) {
+            @Suppress("DEPRECATION")
             wakeLock = pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK, TAG)
         }
 
@@ -577,7 +584,7 @@ class DynamicStarMapActivity : InjectableActivity(), OnSharedPreferenceChangeLis
             this,
             String.format(
                 getString(R.string.time_travel_start_message_alt),
-                dateFormatter.format(newTime)
+                dateFormatter.format(newTime ?: Date())
             ),
             Toast.LENGTH_LONG
         ).show()
@@ -1098,7 +1105,6 @@ class DynamicStarMapActivity : InjectableActivity(), OnSharedPreferenceChangeLis
     override fun onRestoreInstanceState(icicle: Bundle) {
         Log.d(TAG, "DynamicStarMap onRestoreInstanceState")
         super.onRestoreInstanceState(icicle)
-        if (icicle == null) return
         searchMode = icicle.getBoolean(ApplicationConstants.BUNDLE_SEARCH_MODE)
         val x = icicle.getFloat(ApplicationConstants.BUNDLE_X_TARGET)
         val y = icicle.getFloat(ApplicationConstants.BUNDLE_Y_TARGET)
@@ -1199,7 +1205,7 @@ class DynamicStarMapActivity : InjectableActivity(), OnSharedPreferenceChangeLis
     }
 
     val skyViewHeight: Int
-        get() = if (skyView != null) skyView.height else 0
+        get() = if (::skyView.isInitialized) skyView.height else 0
 
     /**
      * Creates and wire up all time player controls.
@@ -1325,6 +1331,7 @@ class DynamicStarMapActivity : InjectableActivity(), OnSharedPreferenceChangeLis
     private var lastFovUpdateTime: Long = 0L
     private var lastMatchedStarNames: Set<String> = emptySet()
     
+    @Suppress("DEPRECATION")
     private fun startCamera() {
         val cameraProviderFuture = ProcessCameraProvider.getInstance(this)
         cameraProviderFuture.addListener({

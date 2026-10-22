@@ -145,11 +145,17 @@ class PointObjectManager(layer: Int, textureManager: TextureManager) :
 
         val activeRegions = renderState!!.activeSkyRegions ?: return
         val activeRegionData = mSkyRegions.getDataForActiveRegions(activeRegions)
+        val colorLoc = shaderProgram!!.aColorLocation
+
+        GLES20.glEnableVertexAttribArray(shaderProgram!!.aPositionLocation)
+        GLES20.glEnableVertexAttribArray(shaderProgram!!.aPointSizeLocation)
+        GLES20.glEnableVertexAttribArray(shaderProgram!!.aTexOffsetLocation)
+        if (colorLoc >= 0) {
+            GLES20.glEnableVertexAttribArray(colorLoc)
+        }
 
         for (data in activeRegionData) {
             if (data.numVertices == 0) continue
-
-            data.vertexBuffer!!.position(0)
 
             // Attribute: Position (3 floats)
             data.vertexBuffer!!.position(0)
@@ -157,7 +163,6 @@ class PointObjectManager(layer: Int, textureManager: TextureManager) :
                 shaderProgram!!.aPositionLocation, 3, GLES20.GL_FLOAT, false,
                 FLOATS_PER_VERTEX * 4, data.vertexBuffer
             )
-            GLES20.glEnableVertexAttribArray(shaderProgram!!.aPositionLocation)
 
             // Attribute: PointSize (1 float)
             data.vertexBuffer!!.position(3)
@@ -165,7 +170,6 @@ class PointObjectManager(layer: Int, textureManager: TextureManager) :
                 shaderProgram!!.aPointSizeLocation, 1, GLES20.GL_FLOAT, false,
                 FLOATS_PER_VERTEX * 4, data.vertexBuffer
             )
-            GLES20.glEnableVertexAttribArray(shaderProgram!!.aPointSizeLocation)
 
             // Attribute: TexOffset (1 float)
             data.vertexBuffer!!.position(4)
@@ -173,27 +177,24 @@ class PointObjectManager(layer: Int, textureManager: TextureManager) :
                 shaderProgram!!.aTexOffsetLocation, 1, GLES20.GL_FLOAT, false,
                 FLOATS_PER_VERTEX * 4, data.vertexBuffer
             )
-            GLES20.glEnableVertexAttribArray(shaderProgram!!.aTexOffsetLocation)
 
             // Attribute: Color (3 floats)
-            val colorLoc = shaderProgram!!.aColorLocation
             if (colorLoc >= 0) {
                 data.vertexBuffer!!.position(5)
                 GLES20.glVertexAttribPointer(
                     colorLoc, 3, GLES20.GL_FLOAT, false,
                     FLOATS_PER_VERTEX * 4, data.vertexBuffer
                 )
-                GLES20.glEnableVertexAttribArray(colorLoc)
             }
 
             GLES20.glDrawArrays(GLES20.GL_POINTS, 0, data.numVertices)
+        }
 
-            GLES20.glDisableVertexAttribArray(shaderProgram!!.aPositionLocation)
-            GLES20.glDisableVertexAttribArray(shaderProgram!!.aPointSizeLocation)
-            GLES20.glDisableVertexAttribArray(shaderProgram!!.aTexOffsetLocation)
-            if (colorLoc >= 0) {
-                GLES20.glDisableVertexAttribArray(colorLoc)
-            }
+        GLES20.glDisableVertexAttribArray(shaderProgram!!.aPositionLocation)
+        GLES20.glDisableVertexAttribArray(shaderProgram!!.aPointSizeLocation)
+        GLES20.glDisableVertexAttribArray(shaderProgram!!.aTexOffsetLocation)
+        if (colorLoc >= 0) {
+            GLES20.glDisableVertexAttribArray(colorLoc)
         }
     }
 

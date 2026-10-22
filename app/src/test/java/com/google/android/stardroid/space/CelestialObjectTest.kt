@@ -120,4 +120,15 @@ class CelestialObjectTest {
         assertThat(sunrise[Calendar.HOUR_OF_DAY]).isIn(8..9)
         assertThat(sunrise[Calendar.DAY_OF_MONTH]).isEqualTo(22)
     }
+    @Test
+    fun testCircumpolarRiseSetReturnsNull() {
+        val universe = Universe()
+        val testCal = GregorianCalendar()
+        testCal.timeZone = TimeZone.getTimeZone("GMT")
+        testCal[2010, GregorianCalendar.JUNE, 21, 12, 0] = 0
+        val northPole = LatLong(89.0f, 0.0f)
+        val sun = universe.solarSystemObjectFor(SolarSystemBody.Sun)
+        val sunset = sun.calcNextRiseSetTime(testCal, northPole, CelestialObject.RiseSetIndicator.SET)
+        assertThat(sunset).isNull()
+    }
 }

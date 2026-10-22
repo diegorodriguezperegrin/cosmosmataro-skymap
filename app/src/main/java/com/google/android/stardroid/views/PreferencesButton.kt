@@ -3,7 +3,7 @@ package com.google.android.stardroid.views
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener
-import android.graphics.PorterDuff
+import androidx.core.graphics.drawable.DrawableCompat
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.util.AttributeSet
@@ -73,9 +73,9 @@ class PreferencesButton @JvmOverloads constructor(
             d = d.mutate()
             val tint = if (isOn) imageTintOn else imageTintOff
             if (tint != 0) {
-                d.setColorFilter(tint, PorterDuff.Mode.SRC_IN)
+                DrawableCompat.setTint(d, tint)
             } else {
-                d.clearColorFilter()
+                DrawableCompat.setTintList(d, null)
             }
         }
         setImageDrawable(d)

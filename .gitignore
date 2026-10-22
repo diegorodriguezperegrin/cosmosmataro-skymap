@@ -8,6 +8,7 @@ build/
 captures/
 
 tools/bin/
+datamodel/bin/
 app/no-checkin.properties
 keystore.properties
 app/src/gms/google-services.json

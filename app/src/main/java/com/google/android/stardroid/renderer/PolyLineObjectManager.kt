@@ -19,7 +19,7 @@ import com.google.android.stardroid.math.MathUtils
 import com.google.android.stardroid.renderables.LinePrimitive
 import com.google.android.stardroid.renderer.shader.LineShaderProgram
 import com.google.android.stardroid.renderer.util.IndexBuffer
-import com.google.android.stardroid.renderer.util.NightVisionColorBuffer
+import com.google.android.stardroid.renderer.util.ColorBuffer
 import com.google.android.stardroid.renderer.util.TexCoordBuffer
 import com.google.android.stardroid.renderer.util.TextureManager
 import com.google.android.stardroid.renderer.util.TextureReference
@@ -32,7 +32,7 @@ import javax.microedition.khronos.opengles.GL11
 class PolyLineObjectManager(layer: Int, textureManager: TextureManager) :
     RendererObjectManager(layer, textureManager) {
     private val mVertexBuffer = VertexBuffer(false)
-    private val mColorBuffer = NightVisionColorBuffer(false)
+    private val mColorBuffer = ColorBuffer(false)
     private val mTexCoordBuffer = TexCoordBuffer(false)
     private val mIndexBuffer = IndexBuffer(false)
     private var mTexRef: TextureReference? = null
@@ -181,11 +181,7 @@ class PolyLineObjectManager(layer: Int, textureManager: TextureManager) :
 
         val gl11 = gl as GL11
         mVertexBuffer.bindToAttribute(gl11, shaderProgram!!.aPositionLocation)
-        mColorBuffer.bindToAttribute(
-            gl11,
-            shaderProgram!!.aColorLocation,
-            false // Always use Day buffer. Shader handles Night Mode redaction.
-        )
+        mColorBuffer.bindToAttribute(gl11, shaderProgram!!.aColorLocation)
         mTexCoordBuffer.bindToAttribute(gl11, shaderProgram!!.aTexCoordLocation)
 
         // Explicitly unbind GL_ARRAY_BUFFER to avoid interference checks

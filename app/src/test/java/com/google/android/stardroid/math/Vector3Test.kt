@@ -53,6 +53,22 @@ class Vector3Test {
     }
 
     @Test
+    fun testNormalizeZeroVector() {
+        val zero = Vector3(0f, 0f, 0f)
+        zero.normalize()
+        assertThat(zero.x).isEqualTo(0f)
+        assertThat(zero.y).isEqualTo(0f)
+        assertThat(zero.z).isEqualTo(0f)
+        assertThat(zero.x.isNaN()).isFalse()
+
+        val zeroCopy = Vector3(0f, 0f, 0f).normalizedCopy()
+        assertThat(zeroCopy.x).isEqualTo(0f)
+        assertThat(zeroCopy.y).isEqualTo(0f)
+        assertThat(zeroCopy.z).isEqualTo(0f)
+        assertThat(zeroCopy.x.isNaN()).isFalse()
+    }
+
+    @Test
     fun testScale() {
         val v = Vector3(3f, 4f, 5f)
         v *= 2f

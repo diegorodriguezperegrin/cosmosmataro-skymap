@@ -40,6 +40,7 @@ class SkyRenderer(res: Resources) : GLSurfaceView.Renderer {
     private val renderState = RenderState()
     private var projectionMatrix: Matrix4x4? = null
     private var viewMatrix: Matrix4x4? = null
+    private var scaleTimesTranslate: Matrix4x4 = Matrix4x4.createIdentity()
 
     private var starShaderProgram: StarShaderProgram? = null
     private var lineShaderProgram: com.google.android.stardroid.renderer.shader.LineShaderProgram? = null
@@ -114,14 +115,8 @@ class SkyRenderer(res: Resources) : GLSurfaceView.Renderer {
                     rom.setShaderProgram(textureShaderProgram!!)
                 }
                 rom.draw(gl)
-                // Granular Error Check
-                val error = GLES20.glGetError()
-                if (error != 0) {
-                    Log.e("SkyRenderer", "GL Error after drawing ${rom.javaClass.simpleName}: $error")
-                }
             }
         }
-        checkForErrors()
 
         // Queue updates for the next frame.
         for (update in updateClosures) {
@@ -228,6 +223,9 @@ class SkyRenderer(res: Resources) : GLSurfaceView.Renderer {
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
         Log.d("SkyRenderer", "Starting sizeChanged, size = ($width, $height)")
         renderState.setScreenSize(width, height)
+        val translate = Matrix4x4.createTranslation(1f, 1f, 0f)
+        val scale = Matrix4x4.createScaling(width * 0.5f, height * 0.5f, 1f)
+        scaleTimesTranslate = Matrix4x4.times(scale, translate)
         overlayManager.resize(gl, width, height)
 
         // Need to set the matrices.
@@ -418,15 +416,7 @@ class SkyRenderer(res: Resources) : GLSurfaceView.Renderer {
             // matrices to do the transformations from world coordinates
             // into each of these.
             val transformToDevice = Matrix4x4.times(projectionMatrix!!, viewMatrix!!)
-            val translate = Matrix4x4.createTranslation(1f, 1f, 0f)
-            val scale = Matrix4x4.createScaling(
-                renderState.screenWidth * 0.5f,
-                renderState.screenHeight * 0.5f, 1f
-            )
-            val transformToScreen = Matrix4x4.times(
-                Matrix4x4.times(scale, translate),
-                transformToDevice
-            )
+            val transformToScreen = Matrix4x4.times(scaleTimesTranslate, transformToDevice)
             renderState.setTransformationMatrices(transformToDevice, transformToScreen)
         }
     }

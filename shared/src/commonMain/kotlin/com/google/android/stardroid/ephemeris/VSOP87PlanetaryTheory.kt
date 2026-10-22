@@ -24,7 +24,7 @@ object VSOP87PlanetaryTheory {
     }
 
     // Convert LBR to XYZ
-    fun getHeliocentricCoordinates(body: SolarSystemBody, date: Long): Vector3 {
+    fun getHeliocentricCoordinates(body: SolarSystemBody, date: Long): Vector3? {
         // VSOP87 uses Julian Millennia from J2000 (JDE - 2451545) / 365250
         val tau = julianCenturies(date)
         val t = tau / 10.0
@@ -75,9 +75,7 @@ object VSOP87PlanetaryTheory {
                 r = calculateR_Neptune(t)
             }
             // Pluto, Sun, Moon ignored (not planets in this context or have separate theories)
-            else -> {
-                throw NotImplementedError("Planetary theory not implemented for $body")
-            }
+            else -> return null
         }
 
         // Convert L, B, R (Heliocentric Ecliptic Spherical) to X, Y, Z (Heliocentric Rectangular)

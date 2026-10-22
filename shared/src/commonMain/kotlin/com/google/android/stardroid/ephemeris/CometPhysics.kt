@@ -1,6 +1,5 @@
 package com.google.android.stardroid.ephemeris
 
-import com.google.android.stardroid.math.MathUtils
 import com.google.android.stardroid.math.Vector3
 import com.google.android.stardroid.math.DEGREES_TO_RADIANS
 import kotlin.math.*
@@ -12,10 +11,7 @@ import kotlin.math.*
 object CometPhysics {
     // Gravitational Constant * Mass of Sun
     // k = 0.01720209895 (Gaussian constant)
-    // mu = k^2
-    // However, for typical comet data (q, e, Tp), we usually work with:
-    // Mean Motion n (rad/day) or we compute it from q.
-    // k = 0.01720209895 rad/day
+    // Mean Motion n (rad/day) or computed from q.
     private const val K_GAUSS_RAD = 0.01720209895
 
     /**
@@ -36,7 +32,6 @@ object CometPhysics {
         inclinationDeg: Double,
         ascendingNodeDeg: Double,
         argPerihelionDeg: Double,
-
         timeOfPerihelion: Long,
         targetDate: Long
     ): Vector3 {
@@ -47,7 +42,7 @@ object CometPhysics {
         val (v, r) = solveOrbit(perihelionDistanceAU, eccentricity, daysSincePerihelion)
 
         // 3. Convert orbit plane coordinates to ecliptic coordinates
-        // Using standard orbital elements transformation
+        // Using standard orbital elements transformation:
         // x = r * (cos(Omega) * cos(w+v) - sin(Omega) * sin(w+v) * cos(i))
         // y = r * (sin(Omega) * cos(w+v) + cos(Omega) * sin(w+v) * cos(i))
         // z = r * (sin(w+v) * sin(i))
@@ -83,24 +78,11 @@ object CometPhysics {
 
         // Handle Parabolic Case (e approx 1.0)
         // Barker's Equation: M = n * dt = 1/2 * (tan(v/2) + 1/3 * tan(v/2)^3)
-        // Use a threshold for "near parabolic" to avoid singularities in elliptical/hyperbolic conversion
         if (abs(e - 1.0) < 1.0e-4) {
-            // Parabolic
-            // q = perihelion distance
-            // Mean motion for parabolic: n = k * sqrt(2) / (2 * q^1.5)  ??? 
-            // Barker's eqn form: M_parabolic = k * sqrt(1/2q^3) * dt
-            // n_parabolic = 0.01720209895 * sqrt(1 / (2 * q^3))  (rad/day? No, Barker works with specific constants)
-            
-            // Standard Barker:
-            // M = k * dt * sqrt(1 / (2 * q^3))
             val k = K_GAUSS_RAD
             val mp = k * dt * sqrt(1.0 / (2.0 * q.pow(3)))
             
-            // Solve M = s + s^3/3 for s where s = tan(v/2)
-            // 3M = 3s + s^3
-            // Cubic equation solution for s
-            // s = (3M + sqrt((3M)^2 + 1))^(1/3) - (3M + sqrt((3M)^2 + 1))^(-1/3) ... wait simplified
-            
+            // Solve 3M = 3s + s^3 for s = tan(v/2)
             val w = 3.0 * mp
             val y = (w + sqrt(w * w + 1.0)).pow(1.0 / 3.0)
             val s = y - 1.0 / y
@@ -118,46 +100,52 @@ object CometPhysics {
             val n = K_GAUSS_RAD / a.pow(1.5)
             val m = n * dt // Mean Anomaly
 
+            // Normalize m to (-PI, PI] for numerical stability
+            var mNorm = m % (2.0 * PI)
+            if (mNorm > PI) mNorm -= 2.0 * PI
+            if (mNorm < -PI) mNorm += 2.0 * PI
+
             // Kepler's Equation: M = E - e * sin(E)
-            var e0 = m
-            // Initial guess strategy
-            if (e > 0.8) e0 = PI // Rough guess for high eccentricity
+            var e0 = if (e > 0.8) {
+                if (mNorm < 0.0) -PI else PI
+            } else {
+                mNorm
+            }
             
             var e1 = 0.0
             var iter = 0
             do {
-                e1 = e0 - (e0 - e * sin(e0) - m) / (1.0 - e * cos(e0))
+                val f = e0 - e * sin(e0) - mNorm
+                val fPrime = 1.0 - e * cos(e0)
+                e1 = e0 - f / fPrime
                 val delta = abs(e1 - e0)
                 e0 = e1
                 iter++
             } while (delta > epsilon && iter < 100)
 
-            // True Anomaly v
-            // tan(v/2) = sqrt((1+e)/(1-e)) * tan(E/2)
-            val v = 2.0 * atan(sqrt((1.0 + e) / (1.0 - e)) * tan(e0 / 2.0))
+            // True Anomaly v using atan2 for full quadrant stability and avoiding tan(E/2) singularity
+            // sin(v) = sqrt(1 - e^2) * sin(E) / (1 - e * cos(E))
+            // cos(v) = (cos(E) - e) / (1 - e * cos(E))
+            val sinV = sqrt(1.0 - e * e) * sin(e0)
+            val cosV = cos(e0) - e
+            val v = atan2(sinV, cosV)
             val r = a * (1.0 - e * cos(e0))
             return Pair(v, r)
 
         } else {
             // Hyperbolic (e > 1.0)
-            // Mean Motion n = k / (-a)^1.5  where a < 0
-            // but usually formulated with q: 
-            // a = q / (1 - e)  (Will be negative)
             val a = q / (1.0 - e) // Negative
             val absA = abs(a)
             val n = K_GAUSS_RAD / absA.pow(1.5)
             val m = n * dt // Mean Anomaly
 
             // Hyperbolic Kepler: M = e * sinh(H) - H
-            // Solve for H
-            var h0 = if (e < 1.6) m / e else m // Initial guess
+            var h0 = if (e < 1.6) m / e else m
             if (m == 0.0) h0 = 0.0
             
             var h1 = 0.0
             var iter = 0
             do {
-                // F = e * sinh(H) - H - M
-                // F' = e * cosh(H) - 1
                 val f = e * sinh(h0) - h0 - m
                 val fPrime = e * cosh(h0) - 1.0
                 h1 = h0 - f / fPrime
@@ -167,7 +155,6 @@ object CometPhysics {
             } while (delta > epsilon && iter < 100)
 
             // True Anomaly v
-            // tan(v/2) = sqrt((e+1)/(e-1)) * tanh(H/2)
             val v = 2.0 * atan(sqrt((e + 1.0) / (e - 1.0)) * tanh(h0 / 2.0))
             val r = absA * (e * cosh(h0) - 1.0)
             return Pair(v, r)

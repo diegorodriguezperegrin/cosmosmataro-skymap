@@ -1,9 +1,12 @@
 package com.google.android.stardroid.control
 
 import com.google.android.stardroid.math.Vector3
+import kotlin.math.PI
 import kotlin.math.acos
 import kotlin.math.sqrt
 import kotlin.math.abs
+import kotlin.math.tan
+import kotlin.math.atan
 
 /**
  * Calculates optimal Field of View (FOV) alignment between camera view and virtual sky
@@ -13,6 +16,8 @@ class FovAlignmentCalculator {
     
     companion object {
         const val MIN_FOV_CHANGE_THRESHOLD = 2.0f // Minimum FOV change in degrees to apply
+        private const val DEG_TO_RAD = PI / 180.0
+        private const val RAD_TO_DEG = 180.0 / PI
     }
     
     data class MatchedStar(
@@ -64,7 +69,7 @@ class FovAlignmentCalculator {
                 // Clamp to [-1, 1] to avoid acos domain errors
                 val clampedDot = dotProduct.coerceIn(-1f, 1f)
                 val angularSeparationRad = acos(clampedDot)
-                val angularSeparationDeg = angularSeparationRad * 57.2957795f // rad to deg
+                val angularSeparationDeg = (angularSeparationRad * RAD_TO_DEG).toFloat()
                 
                 // Calculate pixel separation in screen space
                 val dx = (star1.screenX - star2.screenX) * screenWidth
@@ -78,8 +83,7 @@ class FovAlignmentCalculator {
                 // We use screenHeight because SkyRenderer uses Vertical FOV for projection
                 val fovEstimate = calculatePreciseVerticalFov(angularSeparationDeg, pixelSeparation, screenHeight)
                 
-                // Sanity check: FOV should be reasonable (10-120 degrees)
-                // Wide angle lenses can be 60-90 degrees, so 120 is a safe upper bound
+                // Sanity check: FOV should be reasonable (10-150 degrees)
                 if (fovEstimate in 10f..150f) {
                     fovEstimates.add(fovEstimate)
                 }
@@ -115,13 +119,13 @@ class FovAlignmentCalculator {
         pixelSeparation: Float, 
         screenHeight: Float
     ): Float {
-        val angularRadiusRad = Math.toRadians(angularSeparationDeg.toDouble() / 2.0)
-        val projectionRatio = kotlin.math.tan(angularRadiusRad)
+        val angularRadiusRad = (angularSeparationDeg.toDouble() / 2.0) * DEG_TO_RAD
+        val projectionRatio = tan(angularRadiusRad)
         
         val scaleFactor = screenHeight / pixelSeparation
-        val fovRadiusRad = kotlin.math.atan(projectionRatio * scaleFactor)
+        val fovRadiusRad = atan(projectionRatio * scaleFactor)
         
-        return Math.toDegrees(fovRadiusRad * 2.0).toFloat()
+        return (fovRadiusRad * 2.0 * RAD_TO_DEG).toFloat()
     }
     
     /**

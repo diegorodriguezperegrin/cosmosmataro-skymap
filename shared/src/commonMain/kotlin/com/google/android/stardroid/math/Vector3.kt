@@ -60,6 +60,10 @@ data class Vector3(var x : Float, var y : Float, var z : Float) {
      */
     fun normalize() : Unit {
         val norm = length
+        if (norm < 0.000001f) {
+            assign(0f, 0f, 0f)
+            return
+        }
         x /= norm
         y /= norm
         z /= norm
@@ -170,4 +174,3 @@ data class Vector3(var x : Float, var y : Float, var z : Float) {
         fun unitZ() = Vector3(0f, 0f, 1f)
     }
 }
-

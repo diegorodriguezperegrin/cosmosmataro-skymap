@@ -21,7 +21,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Address
-import android.location.Criteria
 import android.location.Geocoder
 import android.location.Location
 import android.location.LocationListener
@@ -82,25 +81,20 @@ class LocationController @Inject constructor(
                 return
             }
 
-            // TODO(jontayler): Another Android Tax - Criteria based APIs are now deprecated
-            // as a bad design decision and this probably needs to be updated.
-            val locationCriteria = Criteria()
-            locationCriteria.accuracy =
-                if (forceGps) Criteria.ACCURACY_FINE else Criteria.ACCURACY_COARSE
-            locationCriteria.isAltitudeRequired = false
-            locationCriteria.isBearingRequired = false
-            locationCriteria.isCostAllowed = true
-            locationCriteria.isSpeedRequired = false
-            locationCriteria.powerRequirement = Criteria.POWER_LOW
-
-            val locationProvider = locationManager.getBestProvider(locationCriteria, true)
+            val locationProvider = when {
+                forceGps && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
+                !forceGps && locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
+                locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
+                locationManager.isProviderEnabled(LocationManager.PASSIVE_PROVIDER) -> LocationManager.PASSIVE_PROVIDER
+                else -> null
+            }
             if (locationProvider == null) {
                 Log.w(TAG, "No location provider is enabled")
-                val possibleLocationProvider =
-                    locationManager.getBestProvider(locationCriteria, false)
-                if (possibleLocationProvider == null) {
+                val anyProviderAvailable = locationManager.allProviders.any {
+                    it == LocationManager.GPS_PROVIDER || it == LocationManager.NETWORK_PROVIDER
+                }
+                if (!anyProviderAvailable) {
                     Log.i(TAG, "No location provider is even available")
-                    // TODO(johntaylor): should we make this a dialog?
                     Toast.makeText(activity, R.string.location_no_auto, Toast.LENGTH_LONG).show()
                     setLocationFromPrefs()
                     return
@@ -278,6 +272,7 @@ class LocationController @Inject constructor(
      * @param location
      * @return
      */
+    @Suppress("DEPRECATION")
     private fun getPlaceFromLocation(location: LatLong): String {
         val geoCoder = Geocoder(activity)
         var addresses: List<Address> = ArrayList()
@@ -331,6 +326,7 @@ class LocationController @Inject constructor(
         // No action.
     }
 
+    @Deprecated("Deprecated in Android framework")
     override fun onStatusChanged(provider: String, status: Int, extras: Bundle) {
         // No action.
     }

@@ -122,7 +122,7 @@ class CustomObjectLayer(private val model: AstronomerModel, private val _resourc
       
       theImage.imageScale = newScale
       
-      return EnumSet.of(UpdateType.UpdateImages)
+      return EnumSet.of(UpdateType.UpdatePositions)
     }
 
     companion object {

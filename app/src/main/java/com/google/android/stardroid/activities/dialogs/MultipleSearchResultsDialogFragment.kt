@@ -26,9 +26,10 @@ class MultipleSearchResultsDialogFragment : DialogFragment() {
         fun inject(fragment: MultipleSearchResultsDialogFragment?)
     }
 
+    @Suppress("UNCHECKED_CAST")
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         // Activities using this dialog MUST implement this interface.  Obviously.
-        val hasComponent = activity as HasComponent<ActivityComponent>
+        val hasComponent = requireActivity() as HasComponent<ActivityComponent>
         hasComponent.component.inject(this)
 
         multipleSearchResultsAdaptor = ArrayAdapter(

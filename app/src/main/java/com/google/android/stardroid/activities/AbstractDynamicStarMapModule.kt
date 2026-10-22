@@ -5,6 +5,7 @@ import androidx.fragment.app.FragmentManager
 import android.content.Context
 import android.media.MediaPlayer
 import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.Window
 import android.view.animation.Animation
@@ -127,7 +128,7 @@ open class AbstractDynamicStarMapModule(private val activity: DynamicStarMapActi
     @Provides
     @PerActivity
     fun provideHandler(): Handler {
-        return Handler()
+        return Handler(Looper.getMainLooper())
     }
 
     @Provides

@@ -49,6 +49,12 @@ class SearchArrow {
     private var mCircleTex: TextureReference? = null
     private var mLastAngle = 0f
 
+    private val baseModel = FloatArray(16)
+    private val circleModel = FloatArray(16)
+    private val circleMVP = FloatArray(16)
+    private val arrowModel = FloatArray(16)
+    private val arrowMVP = FloatArray(16)
+
     fun reloadTextures(gl: GL10, res: Resources?, textureManager: TextureManager) {
         mArrowTex = textureManager.getTextureFromResource(gl, R.drawable.arrow)
         mCircleTex = textureManager.getTextureFromResource(gl, R.drawable.arrowcircle)
@@ -128,7 +134,6 @@ class SearchArrow {
         GLES20.glEnable(GLES20.GL_BLEND)
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
 
-        val baseModel = FloatArray(16)
         // Rotate in Z. Matrix.setRotateM takes angle in degrees.
         Matrix.setRotateM(baseModel, 0, angle * 180.0f / PI, 0f, 0f, -1f)
 
@@ -153,7 +158,6 @@ class SearchArrow {
             }
 
             // Draw Circle
-            val circleModel = FloatArray(16)
             Matrix.scaleM(
                 circleModel,
                 0,
@@ -163,12 +167,10 @@ class SearchArrow {
                 mCircleSizeFactor,
                 mCircleSizeFactor
             )
-            val circleMVP = FloatArray(16)
             Matrix.multiplyMM(circleMVP, 0, projectionMatrix, 0, circleModel, 0)
             mCircleQuad!!.draw(gl, shader, circleMVP, r, g, b, a)
 
             // Draw Arrow
-            val arrowModel = FloatArray(16)
             Matrix.translateM(arrowModel, 0, baseModel, 0, mArrowOffset * 0.5f, 0f, 0f)
             Matrix.scaleM(
                 arrowModel,
@@ -179,7 +181,6 @@ class SearchArrow {
                 mArrowSizeFactor,
                 mArrowSizeFactor
             )
-            val arrowMVP = FloatArray(16)
             Matrix.multiplyMM(arrowMVP, 0, projectionMatrix, 0, arrowModel, 0)
             mArrowQuad!!.draw(gl, shader, arrowMVP, r, g, b, a)
         } else {
@@ -201,13 +202,11 @@ class SearchArrow {
                 a = 0.7f
             }
 
-            val circleScaleMatrix = FloatArray(16)
             val circleScale = mFullCircleScaleFactor * expandFactor +
                     mCircleSizeFactor * (1 - expandFactor)
 
-            Matrix.scaleM(circleScaleMatrix, 0, baseModel, 0, circleScale, circleScale, circleScale)
-            val circleMVP = FloatArray(16)
-            Matrix.multiplyMM(circleMVP, 0, projectionMatrix, 0, circleScaleMatrix, 0)
+            Matrix.scaleM(circleModel, 0, baseModel, 0, circleScale, circleScale, circleScale)
+            Matrix.multiplyMM(circleMVP, 0, projectionMatrix, 0, circleModel, 0)
 
             mCircleQuad!!.draw(gl, shader, circleMVP, r, g, b, a)
         }

@@ -35,6 +35,7 @@ class OverlayManager(layer: Int, manager: TextureManager) : RendererObjectManage
 
     private var mSearching = false
     private val mSearchHelper = SearchHelper()
+    private val mProjectionMatrix = FloatArray(16)
 
     // private ColoredQuad mDarkQuad = null; // Unused in original code (commented out draw calls)
     private val mSearchArrow = SearchArrow()
@@ -65,6 +66,10 @@ class OverlayManager(layer: Int, manager: TextureManager) : RendererObjectManage
         mSearchHelper.setTargetFocusRadius(searchTargetRadius)
         mSearchHelper.resize(screenWidth, screenHeight)
 
+        val left = mWidth / 2.0f
+        val bottom = mHeight / 2.0f
+        Matrix.orthoM(mProjectionMatrix, 0, left, -left, bottom, -bottom, -10f, 10f)
+
         if (gl != null) {
             mSearchArrow.resize(gl, screenWidth, screenHeight, searchTargetRadius)
             mCrosshair.resize(gl, screenWidth, screenHeight)
@@ -87,13 +92,7 @@ class OverlayManager(layer: Int, manager: TextureManager) : RendererObjectManage
 
         updateTransformedOrientationIfNecessary()
 
-        // Construct Ortho Projection Matrix
-        // GLU.gluOrtho2D(gl, left, -left, bottom, -bottom);
-        val left = mWidth / 2.0f
-        val bottom = mHeight / 2.0f
-        val projectionMatrix = FloatArray(16)
-        // orthoM(m, offset, left, right, bottom, top, near, far)
-        Matrix.orthoM(projectionMatrix, 0, left, -left, bottom, -bottom, -10f, 10f)
+        val projectionMatrix = mProjectionMatrix
 
         if (mSearching) {
             mSearchHelper.setTransform(renderState!!.transformToDeviceMatrix)

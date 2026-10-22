@@ -105,11 +105,14 @@ abstract class CelestialObject {
             // assume that other objects are simply points.
             val bodySize = bodySize
             val hourAngle = calculateHourAngle(bodySize, loc.latitude, dec)
+            if (hourAngle.isNaN()) {
+                return (-1.0).toDouble()
+            }
             delta = (gha + loc.longitude + sign * hourAngle) / 15.0f
-            while (delta < -24.0f) {
+            while (delta < -12.0f) {
                 delta = delta + 24.0f
             }
-            while (delta > 24.0f) {
+            while (delta > 12.0f) {
                 delta = delta - 24.0f
             }
             ut = ut - delta
@@ -155,6 +158,9 @@ abstract class CelestialObject {
         val cosHa: Float =
             (sin(altRads) - sin(latRads) * sin(decRads)) /
                     (cos(latRads) * cos(decRads))
-        return RADIANS_TO_DEGREES * acos(cosHa)
+        if (cosHa < -1.0001f || cosHa > 1.0001f) {
+            return Float.NaN
+        }
+        return RADIANS_TO_DEGREES * acos(cosHa.coerceIn(-1.0f, 1.0f))
     }
 }

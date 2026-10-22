@@ -1,6 +1,7 @@
 package com.google.android.stardroid.math
 
 import kotlin.math.floor
+import kotlin.math.round
 
 /**
  * Utilities for working with Dates and times in a platform-agnostic way.
@@ -11,6 +12,7 @@ const val JD_UNIX_EPOCH = 2440587.5
 
 // Constants
 const val MINUTES_PER_HOUR = 60.0
+const val SECONDS_PER_MINUTE = 60.0
 const val SECONDS_PER_HOUR = 3600.0
 const val HOURS_TO_DEGREES = 360.0f / 24.0f
 
@@ -69,9 +71,9 @@ fun normalizeHours(time: Double): Double {
  */
 fun clockTimeFromHrs(universalTime: Double): IntArray {
     val hms = IntArray(3)
-    hms[0] = floor(universalTime).toInt()
-    val remainderMins = MINUTES_PER_HOUR * (universalTime - hms[0])
-    hms[1] = floor(remainderMins).toInt()
-    hms[2] = floor(remainderMins - hms[1]).toInt()
+    val totalSeconds = round(universalTime * SECONDS_PER_HOUR).toLong()
+    hms[0] = (totalSeconds / 3600).toInt()
+    hms[1] = ((totalSeconds % 3600) / 60).toInt()
+    hms[2] = (totalSeconds % 60).toInt()
     return hms
 }
