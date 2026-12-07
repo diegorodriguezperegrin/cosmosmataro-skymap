@@ -232,7 +232,6 @@ class ImageObjectManager(layer: Int, manager: TextureManager) :
                     android.opengl.GLES20.glDrawArrays(GL10.GL_TRIANGLE_STRIP, 4 * i, 4)
                 }
             }
-            android.opengl.GLES20.glEnable(android.opengl.GLES20.GL_CULL_FACE)
             android.opengl.GLES20.glDisable(android.opengl.GLES20.GL_BLEND)
         }
 

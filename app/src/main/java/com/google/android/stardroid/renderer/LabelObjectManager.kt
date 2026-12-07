@@ -138,6 +138,7 @@ class LabelObjectManager(
         shaderProgram!!.useProgram()
         android.opengl.GLES20.glBindBuffer(android.opengl.GLES20.GL_ARRAY_BUFFER, 0)
 
+        android.opengl.GLES20.glDisable(android.opengl.GLES20.GL_CULL_FACE)
         android.opengl.GLES20.glEnable(android.opengl.GLES20.GL_BLEND)
         android.opengl.GLES20.glBlendFunc(
             android.opengl.GLES20.GL_SRC_ALPHA,
