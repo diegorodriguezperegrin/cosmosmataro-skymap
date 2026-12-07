@@ -140,7 +140,7 @@ dependencies {
     implementation libs.androidx.appcompat.resources
     implementation libs.androidx.preference.ktx
     implementation libs.osmdroid.android
-    
+
     // CameraX
     implementation libs.camerax.core
     implementation libs.camerax.camera2

@@ -34,7 +34,6 @@
     <string name="show_all_layers_pref">All Layers</string>
     <string name="show_stars_pref">\u00A0\u00A0\u00A0\u00A0Stars</string>
     <string name="show_constellations_pref">\u00A0\u00A0\u00A0\u00A0Constellations</string>
-    <string name="show_constellation_art_pref">\u00A0\u00A0\u00A0\u00A0Constellation Art</string>
     <string name="show_messier_objects_pref" translation_description="The celestial objects catalogued by Charles Messier">\u00A0\u00A0\u00A0\u00A0Messier Objects</string>
     <string name="show_planets_pref">\u00A0\u00A0\u00A0\u00A0Solar System</string>
     <string name="show_grid_pref">\u00A0\u00A0\u00A0\u00A0RA/Dec Grid</string>

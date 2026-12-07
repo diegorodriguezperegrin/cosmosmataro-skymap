@@ -83,10 +83,6 @@
           android:key="source_provider.1" />
       <CheckBoxPreference
           android:defaultValue="true"
-          android:title="@string/show_constellation_art_pref"
-          android:key="source_provider.constellation_art" />
-      <CheckBoxPreference
-          android:defaultValue="true"
           android:title="@string/show_messier_objects_pref"
           android:key="source_provider.2" />
       <CheckBoxPreference
