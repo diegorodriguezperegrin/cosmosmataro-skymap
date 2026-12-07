@@ -26,3 +26,8 @@ datamodel/bin/build_log_*.txt
 .gradle_project_temp/
 .gradle_temp/
 .kotlin/
+
+# Python
+__pycache__/
+*.pyc
+.venv/

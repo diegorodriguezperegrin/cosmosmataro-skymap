@@ -1,11 +1,11 @@
 [versions]
-agp = "8.7.2"
-kotlin = "2.0.21"
+agp = "8.13.0"
+kotlin = "2.2.10"
 coreKtx = "1.10.1"
 appcompat = "1.6.1"
 preferenceKtx = "1.2.1"
 guava = "33.3.1-jre"
-dagger = "2.51.1"
+dagger = "2.57.2"
 jsr250 = "1.0"
 protobuf = "3.13.0"
 junit = "4.13.2"
@@ -21,6 +21,7 @@ espresso = "3.6.1"
 protobufPlugin = "0.9.4"
 camerax = "1.4.0"
 constraintlayout = "2.1.4"
+osmdroid = "6.1.20"
 
 [libraries]
 androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
@@ -33,6 +34,7 @@ dagger = { group = "com.google.dagger", name = "dagger", version.ref = "dagger" 
 dagger-compiler = { group = "com.google.dagger", name = "dagger-compiler", version.ref = "dagger" }
 jsr250-api = { group = "javax.annotation", name = "jsr250-api", version.ref = "jsr250" }
 protobuf-javalite = { group = "com.google.protobuf", name = "protobuf-javalite", version.ref = "protobuf" }
+protobuf-java = { group = "com.google.protobuf", name = "protobuf-java", version.ref = "protobuf" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 mockito-core = { group = "org.mockito", name = "mockito-core", version.ref = "mockito" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
@@ -47,6 +49,7 @@ camerax-core = { group = "androidx.camera", name = "camera-core", version.ref = 
 camerax-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }
 camerax-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }
 camerax-view = { group = "androidx.camera", name = "camera-view", version.ref = "camerax" }
+osmdroid-android = { group = "org.osmdroid", name = "osmdroid-android", version.ref = "osmdroid" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

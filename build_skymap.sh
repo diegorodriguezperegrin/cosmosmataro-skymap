@@ -8,4 +8,4 @@
 sed -i -e 's#CLASSPATH=#CLASSPATH=$APP_HOME/lib/:#g' build/install/datagen/bin/datagen
 ./generate.sh
 ./binary.sh)
-./gradlew :app:assembleGms
+./gradlew :app:assembleDebug

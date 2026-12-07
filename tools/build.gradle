@@ -4,7 +4,7 @@
 
 plugins {
     id 'application'
-    id 'com.google.protobuf' version '0.9.4'
+    alias(libs.plugins.protobuf)
 }
 
 sourceSets {
@@ -19,15 +19,15 @@ sourceSets {
 protobuf {
     protoc {
         // Download from repositories
-        artifact = 'com.google.protobuf:protoc:3.13.0'
+        artifact = "com.google.protobuf:protoc:${libs.versions.protobuf.get()}"
     }
 }
 
 dependencies {
     // Unlike the Android App which should only use the lite version of protos we need the full
     // version here as we need TextFormat which doesn't exist in the lite app.
-    implementation 'com.google.protobuf:protobuf-java:3.13.0'
-    implementation 'com.google.guava:guava:24.1-jre'
+    implementation libs.protobuf.java
+    implementation libs.guava
 }
 
 // Gradle fail.  Creating multiple distributions in a distributions {} does not generate
@@ -39,6 +39,9 @@ application {
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_1_8
-    targetCompatibility = JavaVersion.VERSION_1_8
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
 }

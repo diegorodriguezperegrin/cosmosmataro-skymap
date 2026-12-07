@@ -1,88 +1,52 @@
-# Sky Map [![Build Status](https://travis-ci.org/sky-map-team/stardroid.svg?branch=master)](https://travis-ci.org/sky-map-team/stardroid)
+# Cosmos Sky Map
 
-This is the source repository for Sky Map.  You can find it in the [Google Play Store](https://play.google.com/store/apps/details?id=com.google.android.stardroid) and on [F-Droid](https://f-droid.org/en/packages/com.google.android.stardroid/).
+Android planetarium, astrophotography planner, and sky observation companion built upon the open-source Sky Map (`stardroid`) engine for **Cosmos Mataró**.
 
-<a href="https://www.buymeacoffee.com/skymapdevs" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/default-blue.png" alt="Buy Me A Coffee" height="41" width="174"></a>
+* **Release application ID:** `org.cosmosmataro.skymap`
+* **Debug application ID:** `org.cosmosmataro.skymap.debug` (*Cosmos Sky Map Dev*, installable side-by-side)
 
-Sky Map is free - there is no charge, no ads and we don't sell your data. However, some folks have asked if they can contribute in some small way so if you'd like to you can buy us a coffee by clicking on the above link. This is in no way expected or required but if you insist, I'll take a cappuccino.
+## Project Structure
+
+The Gradle build is organized into 4 modules:
+
+* **`:app`** — Android application: OpenGL/GLSL sky renderer (`SkyRenderer`), sensor fusion, constellation art (Hevelius), custom objects, 2D map planner (`PlannerActivity`), 360° terrain horizon panorama (`Terrain3DActivity`), ephemeris & astrophotography calculators, and UI.
+* **`:shared`** — Kotlin Multiplatform (`androidTarget` + `jvm`) pure-math and astronomical engine: VSOP87 planetary theory, ELP2000 lunar theory, comet physics, coordinate transforms, `EphemerisCalculator`, `PlannerMath`, and `PhotoCalculators`.
+* **`:datamodel`** — Protobuf schema (`source.proto`) compiled with `protobuf-javalite` for binary sky catalogs (`stars.binary`, `constellations.binary`, `messier.binary`).
+* **`:tools`** — Java catalog generator (`datagen`) and Python utilities for metadata and coordinate verification.
+* **`store-assets/`** — Brand logo (`skymap_logo.svg`) and Google Play Store graphics.
+
+## Requirements
+
+* **JDK 21**
+* **Android SDK 36** (`compileSdk = 36`, `targetSdk = 36`, `minSdk = 26`)
+* `local.properties` at the repository root pointing to your Android SDK:
+  ```properties
+  sdk.dir=/path/to/Android/Sdk
+  ```
 
 ## Building
 
-You should see the following
-two directories:
- * app: Application source
- * tools: Source for generating binary data used by the app.
+* **Debug APK:**
+  ```bash
+  ./gradlew :app:assembleDebug
+  ```
+  Output: `app/build/outputs/apk/debug/app-debug.apk`
 
-To build SkyMap, you can use Android Developer Studio or Gradle.  Begin by
-creating a `local.properties` file containing the location of your
-Android installation:
+* **Release APK:**
+  Requires `keystore.properties` (kept untracked) at the repository root with `storeFile`, `storePassword`, `keyPassword`, and `keyAlias`:
+  ```bash
+  ./gradlew :app:assembleRelease
+  ```
+  Output: `app/build/outputs/apk/release/app-release.apk`
 
-    sdk.dir=<path to your SDK>
+## Running Tests
 
-Android Developer Studio can create this for you.  You can regenerate the datafiles and
-rebuild everything with the `build_skymap.sh` script:
+* **Unit tests (JVM + Robolectric):**
+  ```bash
+  ./gradlew :shared:jvmTest :app:testDebugUnitTest
+  ```
 
-    ./build_skymap.sh
-    
-(or its f-droid equivalent).
-
-If you just want to quickly regenerate an apk please see the following instructions
-(note: assembleRelease won't work because the f-droid flavor needs some tweaking which
-is done by the shell script - so make sure you build the Gms flavor specifically).
-
-## Building a debug apk
-
-From the root directory execute
-
-    ./gradlew assembleGmsDebug
-
-The apk can be found in `app/build/outputs/apk/`.
-
-## Building a release apk
-(Sky Map team only)
-
-Create a file in the app directory called
-`no-checkin.properties` with appropriate values for the
-keys
-    store-pwd=
-    key-pwd=
-    analytics-key=
-
-and overwrite google-services.json with the correct file.
-
-From the root directory execute
-
-    ./gradlew assembleGms
-
-or
-
-    ./gradlew assembleGmsRelease
-
-The apk can be found in `app/build/outputs/apk/`.
-
-
-## Running tests
-Unit tests:
-
-    ./gradlew test
-
-Connected device/emulator required tests:
-
-    ./gradlew app:connectedAndroidTest
-
-# Code and Language Contributions
-Yes, we know that Sky Map's code and UX is very dated. It needs a big overhaul.
-
-In general, bug fix contributions are welcome, for example, simple one file fixes or dependency version upgrades.  We're particularly grateful for fixed or new translations since as the app is developed we lose the 100% coverage of non-English languages that we once had.
-
-**However, please email us (or file a feature request) first before embarking on any major changes or feature additions. We may have a different vision for the direction of the app and it would be a pity to do work that we can't accept and would be wasted.**
-
-It is likely we'll be slow to respond to emails and PR requests. Depending on what else is going on it might be days, it might be months. I do apologize for that - life is busy. Sometimes the reply might be simply to point you at this documentation, which will seem very ungrateful and unfriendly. Again, I apologize, but it's the only way to keep up with the emails.
-
-Small, focussed PRs to fix bugs or upgrade dependencies etc are very easy for us to approve. If your PR does too much it might get stalled because even if 90% of it is welcome there might be 10% that we're not happy with. So keep them small if you can. Plus, we'll be able to review them faster.
-
-Thanks for your contributions! They're definitely appreciated even if our slowness to respond might make it seem otherwise.
-
-## Coding Style
-
-We follow the [Google style guide](https://google.github.io/styleguide/javaguide.html) (or try to).  We wrap at 100 chars and we do not use the common Android style of prefixing member variables with a 'm'. 
+* **Instrumented tests (requires connected device or emulator):**
+  ```bash
+  ./gradlew :app:connectedDebugAndroidTest
+  ```

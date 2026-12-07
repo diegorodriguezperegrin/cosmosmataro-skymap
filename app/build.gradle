@@ -108,16 +108,16 @@ android {
         }
     }
 
-    lintOptions {
+    lint {
         // TODO: fix the lint errors
-        abortOnError false
+        abortOnError = false
     }
 }
 
 // Ensure Kotlin compilation targets Java 21
 tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
-    kotlinOptions {
-        jvmTarget = "21"
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
     }
 }
 
@@ -139,6 +139,7 @@ dependencies {
     // Android support
     implementation libs.androidx.appcompat.resources
     implementation libs.androidx.preference.ktx
+    implementation libs.osmdroid.android
     
     // CameraX
     implementation libs.camerax.core
