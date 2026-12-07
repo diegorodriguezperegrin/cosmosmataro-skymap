@@ -53,7 +53,6 @@
     <!-- Just in case we decide to have such a layer for the 4/24 launch -->
     <string name="show_hubble_layer_pref">\u00A0\u00A0\u00A0\u00A0Hubble Images</string>
     <string name="show_custom_objects_pref">\u00A0\u00A0\u00A0\u00A0Custom Objects</string>
-    <string name="show_point_source_comparison_pref">\u00A0\u00A0\u00A0\u00A0Alignment Diagnostics (Beta)</string>
     <string name="sensor_prefs">Sensor Settings (experts)</string>
     <string name="sensor_speed" translation_description="Old, non gyro sensors only: How quickly the sensor should send us data">Sensor Speed</string>
     <string name="sensor_damping" translation_description="Old, non gyro sensors only: The amount of smoothing applied to the sensor outputs.">Damping</string>
@@ -245,4 +244,73 @@
     <string name="data_prefs">Data</string>
     <string name="import_comets_pref">Import Observable Comets</string>
     <string name="import_comets_pref_summary">Download filtered list from IAU Minor Planet Center</string>
+    <string name="menu_ephemeris">Ephemeris (Sun / Moon / Milky Way)</string>
+    <string name="menu_photo_calculators">Astrophoto Calculators</string>
+    <string name="menu_sky_arcs">Sun / Moon / Milky Way Arcs</string>
+    <string name="show_sky_arcs_pref">\u00A0\u00A0\u00A0\u00A0Sun / Moon / Milky Way Arcs</string>
+
+    <string name="ephem_dialog_title">Ephemeris</string>
+    <string name="ephem_location_format" formatted="false">Location: %.3f°, %.3f°</string>
+    <string name="ephem_sun_title">Sun</string>
+    <string name="ephem_moon_title">Moon</string>
+    <string name="ephem_gc_title">Galactic Center (Milky Way)</string>
+    <string name="ephem_rise_set_transit_format" formatted="false">Rise: %1$s  |  Set: %2$s\nTransit: %3$s (max %4$.1f°)</string>
+    <string name="ephem_golden_blue_format" formatted="false">Golden Hour AM: %1$s – %2$s\nGolden Hour PM: %3$s – %4$s\nBlue Hour AM: %5$s – %6$s\nBlue Hour PM: %7$s – %8$s</string>
+    <string name="ephem_twilights_format" formatted="false">Civil: %1$s / %2$s\nNautical: %3$s / %4$s\nAstronomical: %5$s / %6$s</string>
+
+    <string name="moon_phase_new">New Moon</string>
+    <string name="moon_phase_waxing_crescent">Waxing Crescent</string>
+    <string name="moon_phase_first_quarter">First Quarter</string>
+    <string name="moon_phase_waxing_gibbous">Waxing Gibbous</string>
+    <string name="moon_phase_full">Full Moon</string>
+    <string name="moon_phase_waning_gibbous">Waning Gibbous</string>
+    <string name="moon_phase_last_quarter">Last Quarter</string>
+    <string name="moon_phase_waning_crescent">Waning Crescent</string>
+
+    <string name="calc_dialog_title">Astrophoto Calculators</string>
+    <string name="calc_camera_lens_header">Camera &amp; Lens</string>
+    <string name="calc_focal_mm">Focal (mm)</string>
+    <string name="calc_aperture_f">Aperture (f/)</string>
+    <string name="calc_megapixels">MP</string>
+    <string name="calc_subject_dist_m">Focus (m)</string>
+    <string name="calc_trails_min">Trails (min)</string>
+    <string name="calc_nd_stops">ND (stops)</string>
+    <string name="calc_base_shutter_s">Base shutter (s):</string>
+    <string name="calc_spot_stars_title">Spot Stars (NPF / 500)</string>
+    <string name="calc_spot_stars_result_fmt" formatted="false">NPF pinpoint: %.1f s  |  Slight trail: %.1f s\n500 rule: %.1f s  |  Pixel pitch: %.2f µm</string>
+    <string name="calc_fov_title">Field of View (FoV)</string>
+    <string name="calc_fov_result_fmt" formatted="false">Horizontal: %.1f°  |  Vertical: %.1f°  |  Diagonal: %.1f°</string>
+    <string name="calc_show_fov_on_sky">Show FoV frame on sky map</string>
+    <string name="calc_dof_title">Hyperfocal &amp; Depth of Field</string>
+    <string name="calc_dof_result_fmt" formatted="false">Hyperfocal: %.2f m\nNear limit: %.2f m  |  Far limit: %s</string>
+    <string name="calc_trails_nd_title">Star Trails &amp; ND Filter</string>
+    <string name="calc_trails_nd_result_fmt" formatted="false">Trails arc: %.1f°  |  Frames: %d  (30fps: %.1f s)\nND exposure: %s</string>
+
+    <string name="night_ar_boost_btn">Night Boost</string>
+    <string name="night_ar_arcs_btn">Arcs</string>
+    <string name="night_ar_fov_btn">FoV</string>
+
+    <string name="menu_planner">2D Planner (Map &amp; Horizon)</string>
+    <string name="planner_change_date">Date</string>
+    <string name="planner_style_topo">Topo</string>
+    <string name="planner_style_sat">Satellite</string>
+    <string name="planner_style_osm">Map</string>
+    <string name="planner_pin_observer">Pin: Observer</string>
+    <string name="planner_pin_subject">Pin: Subject</string>
+    <string name="planner_clear_subject">Clear Subject</string>
+    <string name="planner_horizon_target">Horizon:</string>
+    <string name="planner_target_mw">Milky Way</string>
+    <string name="planner_tap_hint">Long-press map to place Observer or Subject pin</string>
+    <string name="planner_observer_marker">Observer</string>
+    <string name="planner_subject_marker">Subject</string>
+    <string name="planner_terrain_loading">Loading terrain elevation…</string>
+    <string name="planner_terrain_unavailable">Offline / unavailable</string>
+    <string name="planner_horizon_clear">Clear</string>
+    <string name="planner_horizon_blocked">Blocked by terrain</string>
+    <string name="planner_ephem_fmt" formatted="false">☀ Az %.1f° Alt %.1f° (↑%s ↓%s)\n🌙 Az %.1f° Alt %.1f° %.0f%% (↑%s ↓%s)\n🌌 GC Az %.1f° Alt %.1f°</string>
+    <string name="planner_terrain_fmt" formatted="false">Elev: %s  |  Horizon: %s%s</string>
+    <string name="planner_view_3d">Horizon</string>
+    <string name="t3d_loading_mesh">Computing 360° horizon profile…</string>
+    <string name="t3d_mesh_ready_fmt" formatted="false">Horizon ready (Observer elev: %.0f m)</string>
+    <string name="t3d_drag_hint">Drag to look around · Scrub time to move Sun/Moon/Milky Way</string>
 </resources>

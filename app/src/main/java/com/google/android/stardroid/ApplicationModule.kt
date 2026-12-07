@@ -112,7 +112,7 @@ class ApplicationModule(private val app: StardroidApplication) {
     layerManager.addLayer(SkyGradientLayer(model, resources))
     layerManager.addLayer(HorizonLayer(model, resources, preferences))
     layerManager.addLayer(MilkyWayLayer(resources))
-    layerManager.addLayer(PointSourceComparisonLayer(model!!, resources, preferences))
+    layerManager.addLayer(SkyArcsLayer(model!!, resources, preferences))
     // layerManager.addLayer(new IssLayer(resources, model));
     layerManager.initialize()
     return layerManager

@@ -52,23 +52,24 @@ import androidx.core.view.isVisible
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import android.hardware.camera2.CameraCharacteristics
+import android.widget.Button
+import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.core.CameraSelector
-import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import java.util.concurrent.ExecutorService
-import com.google.android.stardroid.ar.PointSourceDetector
-import com.google.android.stardroid.ar.PointSourceOverlay
-import com.google.android.stardroid.control.FovAlignmentCalculator
 import java.util.concurrent.Executors
 import android.graphics.PixelFormat
 import com.google.android.stardroid.ApplicationConstants
+import com.google.android.stardroid.activities.dialogs.EphemerisDialogFragment
 import com.google.android.stardroid.activities.dialogs.EulaDialogFragment
 import com.google.android.stardroid.activities.dialogs.HelpDialogFragment
 import com.google.android.stardroid.activities.dialogs.MultipleSearchResultsDialogFragment
 import com.google.android.stardroid.activities.dialogs.NoSearchResultsDialogFragment
 import com.google.android.stardroid.activities.dialogs.NoSensorsDialogFragment
+import com.google.android.stardroid.activities.dialogs.PhotoCalculatorsDialogFragment
 import com.google.android.stardroid.activities.dialogs.TimeTravelDialogFragment
 import com.google.android.stardroid.activities.util.ActivityLightLevelChanger.NightModeable
 import com.google.android.stardroid.activities.util.ActivityLightLevelManager
@@ -80,7 +81,9 @@ import com.google.android.stardroid.control.ControllerGroup
 import com.google.android.stardroid.control.MagneticDeclinationCalculatorSwitcher
 import com.google.android.stardroid.inject.HasComponent
 import com.google.android.stardroid.layers.LayerManager
+import com.google.android.stardroid.layers.SkyArcsLayer
 import com.google.android.stardroid.layers.TrajectoryLayer
+import com.google.android.stardroid.views.PhotoFovOverlayView
 import com.google.android.stardroid.ephemeris.SolarSystemRenderable
 import com.google.android.stardroid.ephemeris.SolarSystemBody
 
@@ -134,8 +137,10 @@ class DynamicStarMapActivity : InjectableActivity(), OnSharedPreferenceChangeLis
     private class RendererModelUpdateClosure(
         private val model: AstronomerModel,
         private val rendererController: RendererController,
-        sharedPreferences: SharedPreferences
+        sharedPreferences: SharedPreferences,
+        private val onFovChanged: () -> Unit
     ) : Runnable {
+        private var lastFov = -1f
         init {
             // TODO(jontayler): figure out why we need to do this here.
             updateViewDirectionMode(model, sharedPreferences)
@@ -162,6 +167,10 @@ class DynamicStarMapActivity : InjectableActivity(), OnSharedPreferenceChangeLis
             rendererController.queueViewerUpDirection(model.zenith.copyForJ())
             val fieldOfView = model.fieldOfView
             rendererController.queueFieldOfView(fieldOfView)
+            if (kotlin.math.abs(fieldOfView - lastFov) > 0.05f) {
+                lastFov = fieldOfView
+                onFovChanged()
+            }
         }
     }
 
@@ -188,8 +197,13 @@ class DynamicStarMapActivity : InjectableActivity(), OnSharedPreferenceChangeLis
     private lateinit var cameraExecutor: ExecutorService
 
     private var overlayView: View? = null
-    // AR Overlay
-    private var pointSourceOverlay: PointSourceOverlay? = null
+    private var photoFovOverlay: PhotoFovOverlayView? = null
+    private var nightArControls: View? = null
+    private var btnNightArBoost: Button? = null
+    private var btnNightArArcs: Button? = null
+    private var btnNightArFov: Button? = null
+    private var nightArBoostEnabled = false
+    private var lastOverlayFov = -1f
     private var searchTargetName: String? = null
 
     @Inject
@@ -495,6 +509,22 @@ class DynamicStarMapActivity : InjectableActivity(), OnSharedPreferenceChangeLis
             timeTravelDialogFragment.show(supportFragmentManager, "Time Travel")
 
 
+        } else if (itemId == R.id.menu_item_ephemeris) {
+            EphemerisDialogFragment().show(supportFragmentManager, "Ephemeris")
+        } else if (itemId == R.id.menu_item_planner) {
+            val plannerIntent = Intent(this, PlannerActivity::class.java).apply {
+                putExtra(PlannerActivity.EXTRA_LAT, model.location.latitude)
+                putExtra(PlannerActivity.EXTRA_LON, model.location.longitude)
+                putExtra(PlannerActivity.EXTRA_TIME_MILLIS, model.time.time)
+            }
+            startActivity(plannerIntent)
+        } else if (itemId == R.id.menu_item_photo_calculators) {
+            PhotoCalculatorsDialogFragment().show(supportFragmentManager, "PhotoCalculators")
+        } else if (itemId == R.id.menu_item_sky_arcs) {
+            val current = sharedPreferences.getBoolean(SkyArcsLayer.PREF_SHOW_SKY_ARCS, false)
+            sharedPreferences.edit().putBoolean(SkyArcsLayer.PREF_SHOW_SKY_ARCS, !current).apply()
+            item.isChecked = !current
+            updateNightArButtonsState()
         } else if (itemId == R.id.menu_item_diagnostics) {
             Log.d(TAG, "Loading Diagnostics")
             menuEventBundle.putString(
@@ -863,6 +893,8 @@ class DynamicStarMapActivity : InjectableActivity(), OnSharedPreferenceChangeLis
         // Hide items already present in the toolbar
         popup.menu.findItem(R.id.menu_item_search)?.isVisible = false
         popup.menu.findItem(R.id.menu_item_dim)?.isVisible = false
+        popup.menu.findItem(R.id.menu_item_sky_arcs)?.isChecked =
+            sharedPreferences.getBoolean(SkyArcsLayer.PREF_SHOW_SKY_ARCS, false)
             
         popup.setOnMenuItemClickListener { item ->
             onOptionsItemSelected(item)
@@ -873,7 +905,24 @@ class DynamicStarMapActivity : InjectableActivity(), OnSharedPreferenceChangeLis
     // touchFeedbackView = findViewById<View>(R.id.touch_feedback_view)
         
     viewFinder = findViewById<PreviewView>(R.id.viewFinder)
-    pointSourceOverlay = findViewById(R.id.point_source_overlay)
+    photoFovOverlay = findViewById(R.id.photo_fov_overlay)
+    nightArControls = findViewById(R.id.night_ar_controls)
+    btnNightArBoost = findViewById(R.id.btn_night_ar_boost)
+    btnNightArArcs = findViewById(R.id.btn_night_ar_arcs)
+    btnNightArFov = findViewById(R.id.btn_night_ar_fov)
+    btnNightArBoost?.setOnClickListener { toggleNightArBoost() }
+    btnNightArArcs?.setOnClickListener {
+        val current = sharedPreferences.getBoolean(SkyArcsLayer.PREF_SHOW_SKY_ARCS, false)
+        sharedPreferences.edit().putBoolean(SkyArcsLayer.PREF_SHOW_SKY_ARCS, !current).apply()
+        updateNightArButtonsState()
+    }
+    btnNightArFov?.setOnClickListener {
+        val current = sharedPreferences.getBoolean(PhotoCalculatorsDialogFragment.PREF_FOV_OVERLAY_ENABLED, false)
+        sharedPreferences.edit().putBoolean(PhotoCalculatorsDialogFragment.PREF_FOV_OVERLAY_ENABLED, !current).apply()
+        updatePhotoFovOverlay()
+        updateNightArButtonsState()
+    }
+    updatePhotoFovOverlay()
     cameraExecutor = Executors.newSingleThreadExecutor()
 
     skyView = findViewById<View>(R.id.skyrenderer_view) as GLSurfaceView
@@ -887,7 +936,9 @@ class DynamicStarMapActivity : InjectableActivity(), OnSharedPreferenceChangeLis
         rendererController = RendererController(renderer, skyView)
         // The renderer will now call back every frame to get model updates.
         rendererController.addUpdateClosure(
-            RendererModelUpdateClosure(model, rendererController, sharedPreferences)
+            RendererModelUpdateClosure(model, rendererController, sharedPreferences) {
+                photoFovOverlay?.post { updatePhotoFovOverlay() }
+            }
         )
         Log.i(TAG, "Setting layers @ " + System.currentTimeMillis())
         layerManager.registerWithRenderer(rendererController)
@@ -944,7 +995,6 @@ class DynamicStarMapActivity : InjectableActivity(), OnSharedPreferenceChangeLis
 
              skyView.holder.setFormat(PixelFormat.TRANSLUCENT)
              viewFinder.visibility = View.VISIBLE
-             pointSourceOverlay?.visibility = View.VISIBLE
              
              // Disable opaque layers for AR
              layerManager.setLayerVisibility("source_provider.sky_gradient", false)
@@ -954,12 +1004,8 @@ class DynamicStarMapActivity : InjectableActivity(), OnSharedPreferenceChangeLis
              // Persist AR State
              sharedPreferences.edit().putBoolean(ApplicationConstants.AR_MODE_ACTIVE_PREF_KEY, true).commit()
 
-             // AR Polish: Block Zoom and Reset FOV
+             // AR Polish: Block manual zoom while in AR mode
              controller.setZoomEnabled(false)
-             // Load persisted FOV or default to 45f
-             val savedFov = sharedPreferences.getFloat(ApplicationConstants.AR_CAMERA_FOV_PREF_KEY, 45f)
-             model.fieldOfView = savedFov 
-             Log.d("AR_FOV", "Restored Saved FOV: $savedFov")
 
              // AR Polish: Grey out Landscape Button
              val layerButtons = findViewById<com.google.android.stardroid.views.ButtonLayerView>(R.id.layer_buttons_control)
@@ -980,7 +1026,6 @@ class DynamicStarMapActivity : InjectableActivity(), OnSharedPreferenceChangeLis
 
              skyView.holder.setFormat(PixelFormat.RGB_565)
              viewFinder.visibility = View.GONE
-             pointSourceOverlay?.visibility = View.GONE
              
              // Restore layers from preferences
              val skyGradientEnabled = sharedPreferences.getBoolean("source_provider.sky_gradient", true)
@@ -1009,6 +1054,10 @@ class DynamicStarMapActivity : InjectableActivity(), OnSharedPreferenceChangeLis
                      }
                  }
              }
+        }
+        nightArControls?.visibility = if (mode == ViewMode.AR) View.VISIBLE else View.GONE
+        if (mode == ViewMode.AR) {
+            updateNightArButtonsState()
         }
         updateControlModeButton(mode)
     }
@@ -1296,7 +1345,6 @@ class DynamicStarMapActivity : InjectableActivity(), OnSharedPreferenceChangeLis
                 
                 skyView.holder.setFormat(PixelFormat.TRANSLUCENT)
                 viewFinder.visibility = View.VISIBLE
-                pointSourceOverlay?.visibility = View.VISIBLE
                 startCamera()
             } else {
                 Toast.makeText(this, "Camera permission not granted. AR Mode disabled.", Toast.LENGTH_SHORT).show()
@@ -1325,17 +1373,77 @@ class DynamicStarMapActivity : InjectableActivity(), OnSharedPreferenceChangeLis
         super.onBackPressed()
     }
 
+    fun updatePhotoFovOverlay() {
+        val enabled = sharedPreferences.getBoolean(PhotoCalculatorsDialogFragment.PREF_FOV_OVERLAY_ENABLED, false)
+        val overlay = photoFovOverlay ?: return
+        if (!enabled) {
+            overlay.visibility = View.GONE
+            return
+        }
+        val camHFov = sharedPreferences.getFloat(PhotoCalculatorsDialogFragment.PREF_FOV_H_DEG, 73.7f)
+        val camVFov = sharedPreferences.getFloat(PhotoCalculatorsDialogFragment.PREF_FOV_V_DEG, 53.1f)
+        val focalMm = sharedPreferences.getFloat(PhotoCalculatorsDialogFragment.PREF_FOCAL_MM, 24f)
+        overlay.updateFov(model.fieldOfView, camHFov, camVFov, focalMm)
+        overlay.visibility = View.VISIBLE
+    }
+
+    private fun updateNightArButtonsState() {
+        val arcsOn = sharedPreferences.getBoolean(SkyArcsLayer.PREF_SHOW_SKY_ARCS, false)
+        val fovOn = sharedPreferences.getBoolean(PhotoCalculatorsDialogFragment.PREF_FOV_OVERLAY_ENABLED, false)
+        btnNightArBoost?.alpha = if (nightArBoostEnabled) 1.0f else 0.65f
+        btnNightArArcs?.alpha = if (arcsOn) 1.0f else 0.65f
+        btnNightArFov?.alpha = if (fovOn) 1.0f else 0.65f
+    }
+
+    private fun toggleNightArBoost() {
+        nightArBoostEnabled = !nightArBoostEnabled
+        applyCameraNightBoost()
+        updateNightArButtonsState()
+    }
+
+    private fun applyCameraNightBoost() {
+        val cam = activeCamera ?: return
+        try {
+            val expState = cam.cameraInfo.exposureState
+            if (expState.isExposureCompensationSupported) {
+                val targetIdx = if (nightArBoostEnabled) expState.exposureCompensationRange.upper else 0
+                cam.cameraControl.setExposureCompensationIndex(targetIdx)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to update Night AR exposure boost", e)
+        }
+    }
+
+    @androidx.annotation.OptIn(androidx.camera.camera2.interop.ExperimentalCamera2Interop::class)
+    private fun syncModelFovToCamera(camera: androidx.camera.core.Camera) {
+        try {
+            val c2Info = Camera2CameraInfo.from(camera.cameraInfo)
+            val sensorSize = c2Info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
+            val focalLengths = c2Info.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)
+            if (sensorSize != null && focalLengths != null && focalLengths.isNotEmpty() && focalLengths[0] > 0f) {
+                val focal = focalLengths[0].toDouble()
+                val longDim = kotlin.math.max(sensorSize.width, sensorSize.height).toDouble()
+                val shortDim = kotlin.math.min(sensorSize.width, sensorSize.height).toDouble()
+                val isPortrait = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
+                val vertSensorMm = if (isPortrait) longDim else shortDim
+                val vFovDeg = (2.0 * kotlin.math.atan(vertSensorMm / (2.0 * focal)) * 180.0 / Math.PI).toFloat()
+                if (vFovDeg in 20f..110f) {
+                    model.fieldOfView = vFovDeg
+                    Log.d(TAG, "Synced Night AR sky FOV to camera vertical FOV: $vFovDeg°")
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not read camera FOV characteristics", e)
+        }
+    }
+
     // CameraX Logic
-    private var cameraFovDegrees: Float = 45f // Default, will be updated from camera
-    private val fovAlignmentCalculator = FovAlignmentCalculator()
-    private var lastFovUpdateTime: Long = 0L
-    private var lastMatchedStarNames: Set<String> = emptySet()
-    
+    private var activeCamera: androidx.camera.core.Camera? = null
+
     @Suppress("DEPRECATION")
     private fun startCamera() {
         val cameraProviderFuture = ProcessCameraProvider.getInstance(this)
         cameraProviderFuture.addListener({
-            // val cameraProvider: ProcessCameraProvider = cameraProviderFuture.get()
             val preview = Preview.Builder()
                 .setTargetAspectRatio(androidx.camera.core.AspectRatio.RATIO_4_3)
                 .build()
@@ -1346,205 +1454,11 @@ class DynamicStarMapActivity : InjectableActivity(), OnSharedPreferenceChangeLis
             try {
                 val cameraProvider = cameraProviderFuture.get()
                 cameraProvider.unbindAll()
-
-                val imageAnalysis = ImageAnalysis.Builder()
-                    .setTargetAspectRatio(androidx.camera.core.AspectRatio.RATIO_4_3)
-                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                    .build()
-
-                imageAnalysis.setAnalyzer(cameraExecutor, PointSourceDetector { points, srcW, srcH ->
-                    Log.d("AR_DEBUG", "Analyzer run. Points: ${points.size}")
-                    
-                    // Data class to hold matched stars with screen positions
-                    data class MatchedStar(
-                        val point: Pair<Float, Float>,
-                        val label: String,
-                        val skyPosition: Vector3,
-                        val distanceToCenter: Float
-                    )
-                    
-                    val matchedStars = ArrayList<MatchedStar>()
-                    
-                    // Capture zenith for horizon filtering
-                    val zenith = model.zenith
-                    val horizonThreshold = -0.05f // ~3 degrees tolerance
-
-                    points.forEach { (nx, ny) ->
-                         try {
-                            // Convert Normalized Buffer Coordinates -> Screen View Coordinates
-                            pointSourceOverlay?.let { overlay ->
-                                val viewW = overlay.width.toFloat()
-                                val viewH = overlay.height.toFloat()
-                                if (viewW > 0f && viewH > 0f) {
-                                    val scaleX = viewW / srcW.toFloat()
-                                    val scaleY = viewH / srcH.toFloat()
-                                    val scale = kotlin.math.max(scaleX, scaleY)
-                                    
-                                    val scaledW = srcW * scale
-                                    val scaledH = srcH * scale
-                                    val offsetX = (viewW - scaledW) / 2f
-                                    val offsetY = (viewH - scaledH) / 2f
-                                    
-                                    val screenX = nx * scaledW + offsetX
-                                    val screenY = ny * scaledH + offsetY
-                                    
-                                    // Unproject Screen -> Sky
-                                    val inverted = rendererController.invertedScreenTransformMatrix
-                                    val skyPos = com.google.android.stardroid.math.convertScreenToSky(
-                                        screenX, viewH - screenY, inverted
-                                    )
-                                    
-                                    if (skyPos != null) {
-                                        // Horizon Check
-                                        if ((skyPos dot zenith) > horizonThreshold) {
-                                            // Identify Object
-                                            val name = layerManager.identifyObjectForDiagnostics(skyPos) ?: ""
-                                            if (name.isNotEmpty()) {
-                                                // Calculate distance to center (normalized 0..1, center is 0.5, 0.5)
-                                                val dx = nx - 0.5f
-                                                val dy = ny - 0.5f
-                                                val dist = dx*dx + dy*dy // squared distance is fine for sorting
-                                                
-                                                matchedStars.add(MatchedStar(Pair(nx, ny), name, skyPos, dist))
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        } catch (e: Exception) {
-                            Log.e("AR_DEBUG", "Error calculating sky pos", e)
-                        }
-                    }
-
-                    // Sort by distance to center
-                    matchedStars.sortBy { it.distanceToCenter }
-                    
-                    // Take up to 5 matches for FOV alignment, but only label the closest one
-                    val topMatches = matchedStars.take(5)
-                    
-                    // Log matched stars for debugging
-                    if (topMatches.isNotEmpty()) {
-                        Log.d("AR_MATCHES", "Found ${topMatches.size} matched stars: ${topMatches.map { it.label }}")
-                    }
-                    
-                    // For display: only show the closest match
-                    val displayMatch = topMatches.take(1)
-                    val filteredPoints = displayMatch.map { it.point }
-                    val filteredLabels = displayMatch.map { it.label }
-
-                    // Only update if overlay is visible
-                    pointSourceOverlay?.let { overlay ->
-                        if (overlay.visibility == View.VISIBLE) {
-                            overlay.setPoints(filteredPoints, srcW, srcH, filteredLabels)
-                            
-                            // Send to Diagnostic Layer (send all top matches for visualization)
-                            val viewW = overlay.width.toFloat()
-                            val viewH = overlay.height.toFloat()
-                            if (viewW > 0 && viewH > 0) {
-                                // Send top matches to diagnostic layer
-                                layerManager.setDetectedPointSources(topMatches.map { it.point }, viewW, viewH)
-                            }
-                        }
-                    }
-                    
-                    // FOV Alignment: Use matched stars to calculate optimal FOV
-                    if (topMatches.size >= 2) {
-                        pointSourceOverlay?.let { overlay ->
-                            val viewW = overlay.width.toFloat()
-                            val viewH = overlay.height.toFloat()
-                            if (viewW > 0 && viewH > 0) {
-                                // Convert matched stars to FovAlignmentCalculator format
-                                val alignmentMatches = topMatches.map {
-                                    FovAlignmentCalculator.MatchedStar(
-                                        screenX = it.point.first,
-                                        screenY = it.point.second,
-                                        skyPosition = it.skyPosition
-                                    )
-                                }
-                                
-                                // Calculate optimal FOV with stability score
-                                val fovResult = fovAlignmentCalculator.calculateOptimalFovWithStability(
-                                    alignmentMatches,
-                                    model.fieldOfView,
-                                    viewW,
-                                    viewH
-                                )
-                                
-                                if (fovResult != null) {
-                                    val currentTime = System.currentTimeMillis()
-                                    val currentMatchNames = topMatches.map { it.label }.toSet()
-                                    val timeSinceLastUpdate = currentTime - lastFovUpdateTime
-                                    
-                                    // Check if matches are stable (similar stars detected)
-                                    val matchStability = if (lastMatchedStarNames.isEmpty()) {
-                                        1.0f // First update, assume stable
-                                    } else {
-                                        val intersection = currentMatchNames.intersect(lastMatchedStarNames).size
-                                        val union = currentMatchNames.union(lastMatchedStarNames).size
-                                        if (union > 0) intersection.toFloat() / union.toFloat() else 0f
-                                    }
-                                    
-                                    // Combined stability: FOV calculation stability + match stability
-                                    val combinedStability = (fovResult.stability + matchStability) / 2f
-                                    
-                                    // Apply adaptive smoothing based on stability
-                                    val smoothedFov = fovAlignmentCalculator.smoothFov(
-                                        cameraFovDegrees,
-                                        fovResult.fov,
-                                        stability = combinedStability,
-                                        baseAlpha = 0.2f
-                                    )
-                                    
-                                    val fovChange = kotlin.math.abs(smoothedFov - model.fieldOfView)
-                                    
-                                    // Only update if:
-                                    // 1. Change exceeds minimum threshold (2 degrees)
-                                    // 2. Sufficient time has elapsed (500ms) OR change is significant (5+ degrees)
-                                    val shouldUpdate = fovChange >= FovAlignmentCalculator.MIN_FOV_CHANGE_THRESHOLD &&
-                                                      (timeSinceLastUpdate >= 500 || fovChange >= 5.0f)
-                                    
-                                    if (shouldUpdate) {
-                                        cameraFovDegrees = smoothedFov
-                                        lastFovUpdateTime = currentTime
-                                        lastMatchedStarNames = currentMatchNames
-                                        
-                                        // Update model FOV
-                                        runOnUiThread {
-                                            model.fieldOfView = smoothedFov
-                                            // Persist the new FOV so next session starts closer to reality
-                                            sharedPreferences.edit()
-                                                .putFloat(ApplicationConstants.AR_CAMERA_FOV_PREF_KEY, smoothedFov)
-                                                .apply()
-                                            
-                                            Log.d("AR_FOV", "Updated & Saved FOV: $smoothedFov° (calc: ${fovResult.fov}°, change: ${String.format("%.1f", fovChange)}°, stability: ${String.format("%.2f", combinedStability)}, matches: ${currentMatchNames.joinToString(", ")})")
-                                        }
-                                    } else {
-                                        // Log why we skipped the update
-                                        if (fovChange < FovAlignmentCalculator.MIN_FOV_CHANGE_THRESHOLD) {
-                                            Log.d("AR_FOV", "Skipped FOV update: change too small (${String.format("%.1f", fovChange)}° < ${FovAlignmentCalculator.MIN_FOV_CHANGE_THRESHOLD}°)")
-                                        } else if (timeSinceLastUpdate < 500) {
-                                            Log.d("AR_FOV", "Skipped FOV update: too soon (${timeSinceLastUpdate}ms < 500ms)")
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                })
-
-                val camera = cameraProvider.bindToLifecycle(this, cameraSelector, preview, imageAnalysis)
-                
-                // Extract camera FOV if available
-                try {
-                    val cameraInfo = camera.cameraInfo
-                    // Note: CameraX doesn't directly expose FOV, but we can estimate from sensor size
-                    // For now, we'll calculate it from matched stars later
-                    Log.d("AR_FOV", "Camera bound. Will calculate FOV from matched stars.")
-                } catch (e: Exception) {
-                    Log.w("AR_FOV", "Could not extract camera FOV", e)
-                }
-                
-            } catch(exc: Exception) {
+                val cam = cameraProvider.bindToLifecycle(this, cameraSelector, preview)
+                activeCamera = cam
+                syncModelFovToCamera(cam)
+                applyCameraNightBoost()
+            } catch (exc: Exception) {
                 Log.e(TAG, "Use case binding failed", exc)
             }
         }, ContextCompat.getMainExecutor(this))
@@ -1556,6 +1470,7 @@ class DynamicStarMapActivity : InjectableActivity(), OnSharedPreferenceChangeLis
             try {
                 val cameraProvider = cameraProviderFuture.get()
                 cameraProvider.unbindAll()
+                activeCamera = null
             } catch (exc: Exception) {
                 Log.e(TAG, "Camera unbind failed", exc)
             }

@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#050810">
+
+    <com.google.android.stardroid.planner.HorizonPanoramaView
+        android:id="@+id/terrain_3d_gl"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Top HUD -->
+    <LinearLayout
+        android:id="@+id/t3d_top_hud"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:background="#B8121620"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <TextView
+            android:id="@+id/t3d_header_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/t3d_status_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/t3d_loading_mesh"
+            android:textColor="#80CBC4"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- Right-side Lens & Camera Controls -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end|center_vertical"
+        android:layout_marginEnd="10dp"
+        android:background="#C0121620"
+        android:orientation="vertical"
+        android:padding="6dp">
+
+        <Button
+            android:id="@+id/t3d_btn_focal"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:text="35mm"
+            android:textColor="#00E5FF"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/t3d_btn_height"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:text="1.7m"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp" />
+
+        <Button
+            android:id="@+id/t3d_btn_aim_sun"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:text="@string/ephem_sun_title"
+            android:textColor="#FFC107"
+            android:textSize="11sp" />
+
+        <Button
+            android:id="@+id/t3d_btn_aim_moon"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:text="@string/ephem_moon_title"
+            android:textColor="#90CAF9"
+            android:textSize="11sp" />
+
+        <Button
+            android:id="@+id/t3d_btn_aim_gc"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:text="@string/planner_target_mw"
+            android:textColor="#CE93D8"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <!-- Bottom Time Scrubber -->
+    <LinearLayout
+        android:id="@+id/t3d_bottom_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="#CC121620"
+        android:orientation="vertical"
+        android:padding="10dp">
+
+        <SeekBar
+            android:id="@+id/t3d_time_seekbar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="1439" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/t3d_drag_hint"
+            android:textColor="#9AA5B8"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+</FrameLayout>

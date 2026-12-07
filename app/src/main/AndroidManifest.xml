@@ -11,6 +11,7 @@
     <!-- For Google Analytics -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <uses-feature
         android:name="android.hardware.camera.any"
@@ -97,7 +98,14 @@
         <activity android:name="com.google.android.stardroid.activities.CompassCalibrationActivity"
                   android:launchMode="singleTop">
         </activity>
-        <!-- ARActivity removed/disabled -->
+        <activity
+            android:name="com.google.android.stardroid.activities.PlannerActivity"
+            android:label="@string/menu_planner"
+            android:theme="@style/Theme.AppCompat.NoActionBar" />
+        <activity
+            android:name="com.google.android.stardroid.activities.Terrain3DActivity"
+            android:label="@string/planner_view_3d"
+            android:theme="@style/Theme.AppCompat.NoActionBar" />
     </application>
 
 </manifest>

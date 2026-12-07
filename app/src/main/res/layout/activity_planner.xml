@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#121620">
+
+    <org.osmdroid.views.MapView
+        android:id="@+id/planner_map"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Top Ephemeris & Terrain HUD -->
+    <LinearLayout
+        android:id="@+id/planner_top_hud"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:background="#D8121620"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/planner_title_datetime"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/planner_btn_date"
+                style="?android:attr/buttonBarButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:text="@string/planner_change_date"
+                android:textColor="#90CAF9"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/planner_ephem_readout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="#E0E6F0"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/planner_terrain_readout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="#80CBC4"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- Right-side Floating Controls -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end|center_vertical"
+        android:layout_marginEnd="10dp"
+        android:background="#CC121620"
+        android:orientation="vertical"
+        android:padding="6dp">
+
+        <Button
+            android:id="@+id/planner_btn_map_style"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:text="@string/planner_style_topo"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp" />
+
+        <Button
+            android:id="@+id/planner_btn_pin_mode"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:text="@string/planner_pin_observer"
+            android:textColor="#FFC107"
+            android:textSize="11sp" />
+
+        <Button
+            android:id="@+id/planner_btn_clear_subject"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:text="@string/planner_clear_subject"
+            android:textColor="#9AA5B8"
+            android:textSize="11sp"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/planner_btn_3d"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:text="@string/planner_view_3d"
+            android:textColor="#00E5FF"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- Bottom Time Scrubber & Target Body Selector -->
+    <LinearLayout
+        android:id="@+id/planner_bottom_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="#E0121620"
+        android:orientation="vertical"
+        android:padding="10dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/planner_horizon_target"
+                android:textColor="#9AA5B8"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/planner_target_sun"
+                style="?android:attr/buttonBarButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:text="@string/ephem_sun_title"
+                android:textColor="#FFC107"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/planner_target_moon"
+                style="?android:attr/buttonBarButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:text="@string/ephem_moon_title"
+                android:textColor="#90CAF9"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/planner_target_gc"
+                style="?android:attr/buttonBarButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:text="@string/planner_target_mw"
+                android:textColor="#CE93D8"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <SeekBar
+            android:id="@+id/planner_time_seekbar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="1439" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/planner_tap_hint"
+            android:textColor="#9AA5B8"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+</FrameLayout>

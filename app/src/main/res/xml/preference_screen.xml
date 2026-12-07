@@ -135,8 +135,8 @@
           android:key="source_provider.7" />
       <CheckBoxPreference
           android:defaultValue="false"
-          android:title="@string/show_point_source_comparison_pref"
-          android:key="point_source_comparison" />
+          android:title="@string/show_sky_arcs_pref"
+          android:key="source_provider.sky_arcs" />
   </PreferenceScreen>
   <PreferenceScreen android:key="sensor_prefs" android:title="@string/sensor_prefs">
     <PreferenceCategory>

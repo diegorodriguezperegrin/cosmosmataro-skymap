@@ -35,8 +35,29 @@
           android:icon="@android:drawable/ic_menu_recent_history"
           app:showAsAction="ifRoom"/>
 
-    <item android:id="@+id/menu_item_settings"
+    <item android:id="@+id/menu_item_ephemeris"
           android:orderInCategory="4"
+          android:title="@string/menu_ephemeris"
+          app:showAsAction="never"/>
+
+    <item android:id="@+id/menu_item_planner"
+          android:orderInCategory="5"
+          android:title="@string/menu_planner"
+          app:showAsAction="never"/>
+
+    <item android:id="@+id/menu_item_photo_calculators"
+          android:orderInCategory="6"
+          android:title="@string/menu_photo_calculators"
+          app:showAsAction="never"/>
+
+    <item android:id="@+id/menu_item_sky_arcs"
+          android:orderInCategory="7"
+          android:title="@string/menu_sky_arcs"
+          android:checkable="true"
+          app:showAsAction="never"/>
+
+    <item android:id="@+id/menu_item_settings"
+          android:orderInCategory="8"
           android:title="@string/menu_settings"
           android:icon="@android:drawable/ic_menu_preferences"
           app:showAsAction="never"/>

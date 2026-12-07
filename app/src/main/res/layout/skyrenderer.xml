@@ -40,11 +40,11 @@
             android:elevation="100dp"
             android:visibility="invisible" />
 
-        <com.google.android.stardroid.ar.PointSourceOverlay
-            android:id="@+id/point_source_overlay"
+        <com.google.android.stardroid.views.PhotoFovOverlayView
+            android:id="@+id/photo_fov_overlay"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:elevation="200dp"
+            android:elevation="150dp"
             android:visibility="gone" />
 
         <!-- Compass Accuracy Warning (Red Dot) -->
@@ -177,6 +177,51 @@
                 app:searchIcon="@android:drawable/ic_menu_search"
                 app:queryHint="@string/search_hint" />
         </androidx.appcompat.widget.Toolbar>
+
+        <!-- Night AR Controls Bar (visible in AR Mode) -->
+        <LinearLayout
+            android:id="@+id/night_ar_controls"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="28dp"
+            android:background="#B0121620"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp"
+            android:elevation="14dp"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/btn_night_ar_boost"
+                style="?android:attr/buttonBarButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="36dp"
+                android:text="@string/night_ar_boost_btn"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btn_night_ar_arcs"
+                style="?android:attr/buttonBarButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="36dp"
+                android:text="@string/night_ar_arcs_btn"
+                android:textColor="#FFC107"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btn_night_ar_fov"
+                style="?android:attr/buttonBarButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="36dp"
+                android:text="@string/night_ar_fov_btn"
+                android:textColor="#00E5FF"
+                android:textSize="12sp" />
+        </LinearLayout>
 
         <!-- Include a place for all the modal controls. -->
         <RelativeLayout

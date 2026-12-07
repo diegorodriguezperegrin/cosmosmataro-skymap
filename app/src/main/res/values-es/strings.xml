@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_ephemeris">Efemérides (Sol / Luna / Vía Láctea)</string>
+    <string name="menu_photo_calculators">Calculadoras Astrofoto</string>
+    <string name="menu_sky_arcs">Arcos Sol / Luna / Vía Láctea</string>
+    <string name="show_sky_arcs_pref">\u00A0\u00A0\u00A0\u00A0Arcos Sol / Luna / Vía Láctea</string>
+
+    <string name="ephem_dialog_title">Efemérides</string>
+    <string name="ephem_location_format" formatted="false">Ubicación: %.3f°, %.3f°</string>
+    <string name="ephem_sun_title">Sol</string>
+    <string name="ephem_moon_title">Luna</string>
+    <string name="ephem_gc_title">Centro Galáctico (Vía Láctea)</string>
+    <string name="ephem_rise_set_transit_format" formatted="false">Salida: %1$s  |  Puesta: %2$s\nTránsito: %3$s (máx %4$.1f°)</string>
+    <string name="ephem_golden_blue_format">Hora dorada AM: %1$s – %2$s\nHora dorada PM: %3$s – %4$s\nHora azul AM: %5$s – %6$s\nHora azul PM: %7$s – %8$s</string>
+    <string name="ephem_twilights_format">Crep. civil: %1$s / %2$s\nCrep. náutico: %3$s / %4$s\nCrep. astronómico: %5$s / %6$s</string>
+
+    <string name="moon_phase_new">Luna Nueva</string>
+    <string name="moon_phase_waxing_crescent">Creciente</string>
+    <string name="moon_phase_first_quarter">Cuarto Creciente</string>
+    <string name="moon_phase_waxing_gibbous">Gibosa Creciente</string>
+    <string name="moon_phase_full">Luna Llena</string>
+    <string name="moon_phase_waning_gibbous">Gibosa Menguante</string>
+    <string name="moon_phase_last_quarter">Cuarto Menguante</string>
+    <string name="moon_phase_waning_crescent">Menguante</string>
+
+    <string name="calc_dialog_title">Calculadoras Astrofoto</string>
+    <string name="calc_camera_lens_header">Cámara y Objetivo</string>
+    <string name="calc_focal_mm">Focal (mm)</string>
+    <string name="calc_aperture_f">Apertura (f/)</string>
+    <string name="calc_megapixels">MP</string>
+    <string name="calc_subject_dist_m">Enfoque (m)</string>
+    <string name="calc_trails_min">Trazas (min)</string>
+    <string name="calc_nd_stops">Filtro ND (pasos)</string>
+    <string name="calc_base_shutter_s">Obturación base (s):</string>
+    <string name="calc_spot_stars_title">Estrellas Puntuales (NPF / 500)</string>
+    <string name="calc_spot_stars_result_fmt" formatted="false">NPF puntual: %.1f s  |  Traza leve: %.1f s\nRegla 500: %.1f s  |  Píxel: %.2f µm</string>
+    <string name="calc_fov_title">Campo de Visión (FoV)</string>
+    <string name="calc_fov_result_fmt" formatted="false">Horizontal: %.1f°  |  Vertical: %.1f°  |  Diagonal: %.1f°</string>
+    <string name="calc_show_fov_on_sky">Mostrar marco FoV en el cielo</string>
+    <string name="calc_dof_title">Hiperfocal y Profundidad de Campo</string>
+    <string name="calc_dof_result_fmt" formatted="false">Hiperfocal: %.2f m\nLímite cercano: %.2f m  |  Límite lejano: %s</string>
+    <string name="calc_trails_nd_title">Trazas de Estrellas y Filtro ND</string>
+    <string name="calc_trails_nd_result_fmt" formatted="false">Arco trazas: %.1f°  |  Fotos: %d  (30fps: %.1f s)\nExposición ND: %s</string>
+
+    <string name="night_ar_boost_btn">Brillo Noche</string>
+    <string name="night_ar_arcs_btn">Arcos</string>
+    <string name="night_ar_fov_btn">FoV</string>
+
+    <string name="menu_planner">Planificador 2D (Mapa y Horizonte)</string>
+    <string name="planner_change_date">Fecha</string>
+    <string name="planner_style_topo">Topo</string>
+    <string name="planner_style_sat">Satélite</string>
+    <string name="planner_style_osm">Mapa</string>
+    <string name="planner_pin_observer">Pin: Observador</string>
+    <string name="planner_pin_subject">Pin: Sujeto</string>
+    <string name="planner_clear_subject">Quitar Sujeto</string>
+    <string name="planner_horizon_target">Horizonte:</string>
+    <string name="planner_target_mw">Vía Láctea</string>
+    <string name="planner_tap_hint">Mantén pulsado el mapa para colocar el pin de Observador o Sujeto</string>
+    <string name="planner_observer_marker">Observador</string>
+    <string name="planner_subject_marker">Sujeto</string>
+    <string name="planner_terrain_loading">Cargando elevación del terreno…</string>
+    <string name="planner_terrain_unavailable">Sin conexión / no disponible</string>
+    <string name="planner_horizon_clear">Despejado</string>
+    <string name="planner_horizon_blocked">Bloqueado por relieve</string>
+    <string name="planner_ephem_fmt" formatted="false">☀ Az %.1f° Alt %.1f° (↑%s ↓%s)\n🌙 Az %.1f° Alt %.1f° %.0f%% (↑%s ↓%s)\n🌌 CG Az %.1f° Alt %.1f°</string>
+    <string name="planner_terrain_fmt" formatted="false">Altitud: %s  |  Horizonte: %s%s</string>
+    <string name="planner_view_3d">Horizonte</string>
+    <string name="t3d_loading_mesh">Calculando perfil de horizonte 360°…</string>
+    <string name="t3d_mesh_ready_fmt" formatted="false">Horizonte listo (Altitud obs: %.0f m)</string>
+    <string name="t3d_drag_hint">Arrastra para girar la cámara · Desliza la barra para mover el tiempo</string>
+</resources>
