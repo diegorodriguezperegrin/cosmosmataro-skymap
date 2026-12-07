@@ -117,7 +117,6 @@ class EditSettingsActivity : PreferenceActivity() {
                     "source_provider.galactic_plane",
                     "source_provider.ecliptic",
                     "source_provider.7",
-                    "point_source_comparison"
                 )
                 for (key in layerKeys) {
                     val pref = preferenceFragment.findPreference(key) as? CheckBoxPreference
@@ -154,16 +153,6 @@ class EditSettingsActivity : PreferenceActivity() {
                 val pref = preferenceFragment.findPreference(key)
                 if (pref != null) {
                     pref.isEnabled = false
-                }
-            }
-        } else {
-            // Not in AR Mode: Disable AR-only layers
-            val arRequiredKeys = listOf("point_source_comparison")
-            for (key in arRequiredKeys) {
-                val pref = preferenceFragment.findPreference(key)
-                if (pref != null) {
-                    pref.isEnabled = false
-                    pref.summary = "Only available in AR Mode"
                 }
             }
         }
