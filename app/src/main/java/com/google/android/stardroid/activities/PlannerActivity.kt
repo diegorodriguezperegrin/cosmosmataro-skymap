@@ -273,11 +273,11 @@ class PlannerActivity : AppCompatActivity() {
         ephemReadout.text = String.format(
             Locale.US,
             getString(R.string.planner_ephem_fmt),
-            summary.sun.current.azimuthDeg, summary.sun.current.altitudeDeg,
+            summary.sun.current.azimuthDeg, summary.sun.current.apparentAltitudeDeg,
             fmt(summary.sun.sunriseMillis), fmt(summary.sun.sunsetMillis),
-            summary.moon.current.azimuthDeg, summary.moon.current.altitudeDeg, summary.moon.illuminationPercent,
+            summary.moon.current.azimuthDeg, summary.moon.current.apparentAltitudeDeg, summary.moon.illuminationPercent,
             fmt(summary.moon.moonriseMillis), fmt(summary.moon.moonsetMillis),
-            summary.galacticCenter.current.azimuthDeg, summary.galacticCenter.current.altitudeDeg
+            summary.galacticCenter.current.azimuthDeg, summary.galacticCenter.current.apparentAltitudeDeg
         )
 
         redrawOverlays(summary, ts)
@@ -417,7 +417,7 @@ class PlannerActivity : AppCompatActivity() {
 
             val obsElevStr = if (obsElev != null) String.format(Locale.US, "%.0f m", obsElev) else "--"
             val horizonStr = if (maxHorizonDeg != null) {
-                val blocked = targetCoords.altitudeDeg < maxHorizonDeg
+                val blocked = targetCoords.apparentAltitudeDeg < maxHorizonDeg
                 val status = getString(if (blocked) R.string.planner_horizon_blocked else R.string.planner_horizon_clear)
                 String.format(Locale.US, "%.1f° (%s)", maxHorizonDeg, status)
             } else {

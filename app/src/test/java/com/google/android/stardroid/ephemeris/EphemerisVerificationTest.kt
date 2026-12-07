@@ -8,12 +8,15 @@ import com.google.android.stardroid.math.convertToEquatorialCoordinates
 import com.google.android.stardroid.math.getDecOfUnitGeocentricVector
 import com.google.android.stardroid.math.getRaOfUnitGeocentricVector
 import com.google.android.stardroid.math.normalizeAngle
+import com.google.android.stardroid.space.Moon
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Calendar
+import java.util.Date
 import java.util.TimeZone
+import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.sqrt
 
@@ -90,6 +93,24 @@ class EphemerisVerificationTest {
             val moonRaDec = EphemerisCalculator.getMoonRaDec(t)
             assertFalse(moonRaDec.ra.isNaN() || moonRaDec.dec.isNaN())
         }
+    }
+
+    @Test
+    fun elp2000LunarTheory_meeusExample47a_matchesReferenceWithinArcseconds() {
+        // Jean Meeus, Astronomical Algorithms (2nd ed.), Example 47.a: 1992 April 12, 0h TD (JDE 2448724.5)
+        val t = (2448724.5 - 2451545.0) / 36525.0
+        val sph = ELP2000LunarTheory.getGeocentricSphericalTT(t)
+        assertEquals(133.162655, sph.longitudeDeg, 0.0005)
+        assertEquals(-3.229126, sph.latitudeDeg, 0.0005)
+        assertEquals(368409.7, sph.distanceKm, 0.2)
+
+        // Topocentric Moon at Mataro produces valid finite horizontal coordinates
+        val epoch2026 = utcMillis(2026, Calendar.DECEMBER, 7, 18)
+        val mataro = LatLong(41.5381f, 2.4445f)
+        val moonHoriz = EphemerisCalculator.getMoonHorizontal(epoch2026, mataro)
+        assertFalse(moonHoriz.azimuthDeg.isNaN() || moonHoriz.altitudeDeg.isNaN())
+        assertTrue(moonHoriz.azimuthDeg in 0.0..360.0)
+        assertTrue(moonHoriz.altitudeDeg in -90.0..90.0)
     }
 
     @Test
@@ -170,5 +191,53 @@ class EphemerisVerificationTest {
 
         val ang = PlannerMath.apparentElevationAngleDeg(observerElevM = 0.0, targetElevM = 1000.0, distanceM = 10_000.0)
         assertTrue("Expected ~5.7 deg, got $ang", ang in 5.5..5.8)
+    }
+
+    @Test
+    fun atmosphericRefractionAndAngularRadii_behavePhysically() {
+        // Horizon refraction at -0.567 deg is ~ +0.57 deg (bringing apparent alt near 0)
+        val horiz = EphemerisCalculator.HorizontalCoords(azimuthDeg = 90.0, altitudeDeg = -0.567)
+        assertEquals(0.0, horiz.apparentAltitudeDeg, 0.03)
+        assertEquals(0.28, EphemerisCalculator.atmosphericRefractionDeg(2.0), 0.05)
+        assertEquals(0.017, EphemerisCalculator.atmosphericRefractionDeg(45.0), 0.005)
+        assertEquals(0.0, EphemerisCalculator.atmosphericRefractionDeg(90.0), 1e-6)
+        assertEquals(0.0, EphemerisCalculator.atmosphericRefractionDeg(-5.0), 1e-6)
+
+        // Moon angular semi-diameter varies across its orbit (~0.245° to ~0.280°)
+        val t1 = utcMillis(2026, Calendar.DECEMBER, 5, 12)
+        val t2 = utcMillis(2026, Calendar.DECEMBER, 19, 12)
+        val mataro = LatLong(41.5381f, 2.4445f)
+        val r1 = EphemerisCalculator.getMoonAngularRadiusDeg(t1, mataro)
+        val r2 = EphemerisCalculator.getMoonAngularRadiusDeg(t2, mataro)
+        assertTrue("Moon angular radius out of range: $r1", r1 in 0.24..0.285)
+        assertTrue("Moon angular radius out of range: $r2", r2 in 0.24..0.285)
+        assertTrue("Moon angular radius should vary over 14 days", abs(r1 - r2) > 0.005)
+
+        // Sun angular semi-diameter: perihelion (Jan) > aphelion (Jul)
+        val jan = utcMillis(2026, Calendar.JANUARY, 4, 12)
+        val jul = utcMillis(2026, Calendar.JULY, 5, 12)
+        val sunJan = EphemerisCalculator.getSunAngularRadiusDeg(jan)
+        val sunJul = EphemerisCalculator.getSunAngularRadiusDeg(jul)
+        assertTrue("Sun Jan radius out of range: $sunJan", sunJan in 0.268..0.273)
+        assertTrue("Sun Jul radius out of range: $sunJul", sunJul in 0.260..0.265)
+        assertTrue("Sun must appear larger in Jan than Jul", sunJan > sunJul)
+    }
+
+    @Test
+    fun moonRaDecJ2000_matchesMoonSpaceObjectAndDiffersFromOfDateByPrecession() {
+        val t = utcMillis(2026, Calendar.DECEMBER, 7, 18)
+        val mataro = LatLong(41.5381f, 2.4445f)
+
+        val moonJ2000Geo = EphemerisCalculator.getMoonRaDecJ2000(t, null)
+        val moonOfDateGeo = EphemerisCalculator.getMoonRaDec(t)
+        // ~27 years from J2000 produces ~0.3°–0.4° RA precession difference
+        var dRa = abs(moonJ2000Geo.ra - moonOfDateGeo.ra).toDouble()
+        if (dRa > 180.0) dRa = 360.0 - dRa
+        assertTrue("Expected ~0.3-0.45 deg precession in RA, got $dRa", dRa in 0.20..0.55)
+
+        val moonTopo = EphemerisCalculator.getMoonRaDecJ2000(t, mataro)
+        val moonSpaceObj = Moon().getRaDec(Date(t), mataro)
+        assertEquals(moonTopo.ra, moonSpaceObj.ra, 1e-4f)
+        assertEquals(moonTopo.dec, moonSpaceObj.dec, 1e-4f)
     }
 }

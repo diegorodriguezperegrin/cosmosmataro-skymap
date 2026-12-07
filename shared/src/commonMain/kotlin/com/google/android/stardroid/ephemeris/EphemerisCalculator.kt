@@ -6,18 +6,20 @@ import com.google.android.stardroid.math.RADIANS_TO_DEGREES_D
 import com.google.android.stardroid.math.RaDec
 import com.google.android.stardroid.math.Vector3
 import com.google.android.stardroid.math.convertToEquatorialCoordinates
-import com.google.android.stardroid.math.convertToEquatorialCoordinatesOfDate
 import com.google.android.stardroid.math.getDecOfUnitGeocentricVector
 import com.google.android.stardroid.math.getPrecessionMatrix
 import com.google.android.stardroid.math.getRaOfUnitGeocentricVector
+import com.google.android.stardroid.math.julianCenturiesTT
 import com.google.android.stardroid.math.meanSiderealTime
 import com.google.android.stardroid.math.normalizeAngle
+import com.google.android.stardroid.math.precessDateToJ2000
 import kotlin.math.acos
 import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlin.math.tan
 
 /**
  * Pure-Kotlin ephemeris calculator for PhotoPills-style Sun, Moon, Twilight,
@@ -32,12 +34,37 @@ object EphemerisCalculator {
     private const val MILLIS_PER_MINUTE = 60_000L
     private const val MILLIS_PER_HOUR = 3_600_000L
     private const val MILLIS_PER_DAY = 86_400_000L
-    private const val EARTH_RADIUS_KM = 6378.137
+    private const val WGS84_A_KM = 6378.137
+    private const val WGS84_FLATTENING = 1.0 / 298.257223563
+    private const val WGS84_B_OVER_A = 1.0 - WGS84_FLATTENING
+    private const val MOON_RADIUS_KM = 1737.4
+    private const val SUN_RADIUS_AU = 0.00465047
+
+    /**
+     * Standard atmospheric refraction correction in degrees (Saemundsson, Meeus Eq. 16.4,
+     * P = 1010 hPa, T = 10°C) added to a true geometric altitude [geomAltDeg] to obtain
+     * apparent altitude. Smoothly fades to 0 below -1° to keep below-horizon curves continuous.
+     */
+    fun atmosphericRefractionDeg(geomAltDeg: Double): Double {
+        if (geomAltDeg >= 89.9 || geomAltDeg <= -3.0) return 0.0
+        val h = geomAltDeg.coerceAtLeast(-1.0)
+        val argRad = (h + 10.3 / (h + 5.11)) * DEGREES_TO_RADIANS_D
+        val rDeg = (1.02 / tan(argRad)).coerceAtLeast(0.0) / 60.0
+        return if (geomAltDeg >= -1.0) {
+            rDeg
+        } else {
+            rDeg * ((geomAltDeg + 3.0) / 2.0)
+        }
+    }
 
     data class HorizontalCoords(
         val azimuthDeg: Double,
         val altitudeDeg: Double
-    )
+    ) {
+        /** Apparent altitude in degrees including standard atmospheric refraction. */
+        val apparentAltitudeDeg: Double
+            get() = altitudeDeg + atmosphericRefractionDeg(altitudeDeg)
+    }
 
     enum class MoonPhase {
         NEW_MOON,
@@ -116,15 +143,154 @@ object EphemerisCalculator {
     }
 
     /**
-     * Returns the Moon's geocentric equatorial coordinates referred to the **Mean Equinox of Date**.
+     * Computes nutation in longitude (deltaPsiDeg), nutation in obliquity (deltaEpsDeg),
+     * and true obliquity of the ecliptic (trueEpsDeg) in degrees (Meeus Ch. 22).
+     */
+    private fun nutationAndTrueObliquity(timeMillis: Long): Triple<Double, Double, Double> {
+        val t = julianCenturiesTT(timeMillis)
+        val t2 = t * t
+        val t3 = t2 * t
+        val omega = (125.04452 - 1934.136261 * t + 0.0020708 * t2 + t3 / 450000.0) * DEGREES_TO_RADIANS_D
+        val sunL = (280.4665 + 36000.7698 * t) * DEGREES_TO_RADIANS_D
+        val moonL = (218.3165 + 481267.8813 * t) * DEGREES_TO_RADIANS_D
+
+        val deltaPsiArcsec = -17.20 * sin(omega) - 1.32 * sin(2.0 * sunL) -
+            0.23 * sin(2.0 * moonL) + 0.21 * sin(2.0 * omega)
+        val deltaEpsArcsec = 9.20 * cos(omega) + 0.57 * cos(2.0 * sunL) +
+            0.10 * cos(2.0 * moonL) - 0.09 * cos(2.0 * omega)
+
+        val meanEpsDeg = 23.43929111 - (46.8150 * t + 0.00059 * t2 - 0.001813 * t3) / 3600.0
+        val deltaPsiDeg = deltaPsiArcsec / 3600.0
+        val deltaEpsDeg = deltaEpsArcsec / 3600.0
+        return Triple(deltaPsiDeg, deltaEpsDeg, meanEpsDeg + deltaEpsDeg)
+    }
+
+    /**
+     * Returns the Moon's apparent geocentric equatorial rectangular vector in km (Double precision)
+     * referred to the True Equinox of Date, along with the equation of the equinoxes in degrees.
+     */
+    private fun getMoonApparentGeocentricKmAndEqEq(timeMillis: Long): Pair<DoubleArray, Double> {
+        val sph = ELP2000LunarTheory.getGeocentricSpherical(timeMillis)
+        val (deltaPsiDeg, _, trueEpsDeg) = nutationAndTrueObliquity(timeMillis)
+
+        val lambdaRad = (sph.longitudeDeg + deltaPsiDeg) * DEGREES_TO_RADIANS_D
+        val betaRad = sph.latitudeDeg * DEGREES_TO_RADIANS_D
+        val epsRad = trueEpsDeg * DEGREES_TO_RADIANS_D
+
+        val cosBeta = cos(betaRad)
+        val xEcl = sph.distanceKm * cosBeta * cos(lambdaRad)
+        val yEcl = sph.distanceKm * cosBeta * sin(lambdaRad)
+        val zEcl = sph.distanceKm * sin(betaRad)
+
+        val cosEps = cos(epsRad)
+        val sinEps = sin(epsRad)
+        val xEq = xEcl
+        val yEq = yEcl * cosEps - zEcl * sinEps
+        val zEq = yEcl * sinEps + zEcl * cosEps
+
+        val eqEqDeg = deltaPsiDeg * cosEps
+        return Pair(doubleArrayOf(xEq, yEq, zEq), eqEqDeg)
+    }
+
+    /**
+     * Returns the Moon's apparent geocentric equatorial coordinates referred to the True Equinox of Date.
      */
     fun getMoonRaDec(timeMillis: Long): RaDec {
-        val moonEcliptic = ELP2000LunarTheory.getGeocentricCoordinates(timeMillis)
-        val moonEq = convertToEquatorialCoordinatesOfDate(moonEcliptic, timeMillis)
-        val norm = normalizeVector(moonEq)
-        val ra = normalizeAngle(getRaOfUnitGeocentricVector(norm).toDouble()).toFloat()
-        val dec = getDecOfUnitGeocentricVector(norm)
-        return RaDec(ra, dec)
+        val (vec, _) = getMoonApparentGeocentricKmAndEqEq(timeMillis)
+        val raDeg = normalizeAngle(atan2(vec[1], vec[0]) * RADIANS_TO_DEGREES_D)
+        val r = sqrt(vec[0] * vec[0] + vec[1] * vec[1] + vec[2] * vec[2])
+        val decDeg = asin((vec[2] / r).coerceIn(-1.0, 1.0)) * RADIANS_TO_DEGREES_D
+        return RaDec(raDeg.toFloat(), decDeg.toFloat())
+    }
+
+    /**
+     * Computes WGS84 observer geocentric position vector in km in the equatorial frame
+     * for local sidereal angle [thetaRad] and geodetic latitude [phiRad].
+     */
+    private fun observerGeocentricKm(thetaRad: Double, phiRad: Double): DoubleArray {
+        val u = kotlin.math.atan(WGS84_B_OVER_A * tan(phiRad))
+        val rhoSinPhiP = WGS84_B_OVER_A * sin(u)
+        val rhoCosPhiP = cos(u)
+        return doubleArrayOf(
+            WGS84_A_KM * rhoCosPhiP * cos(thetaRad),
+            WGS84_A_KM * rhoCosPhiP * sin(thetaRad),
+            WGS84_A_KM * rhoSinPhiP
+        )
+    }
+
+    /**
+     * Returns the Moon's topocentric (or geocentric if [location] is null) equatorial coordinates
+     * precessed to **J2000.0**, matching the star catalog frame used by the 3D sky renderer.
+     */
+    fun getMoonRaDecJ2000(timeMillis: Long, location: LatLong? = null): RaDec {
+        val sph = ELP2000LunarTheory.getGeocentricSpherical(timeMillis)
+        val t = julianCenturiesTT(timeMillis)
+        val t2 = t * t
+        val t3 = t2 * t
+        val meanEpsRad = (23.43929111 - (46.8150 * t + 0.00059 * t2 - 0.001813 * t3) / 3600.0) * DEGREES_TO_RADIANS_D
+
+        val lambdaRad = sph.longitudeDeg * DEGREES_TO_RADIANS_D
+        val betaRad = sph.latitudeDeg * DEGREES_TO_RADIANS_D
+        val cosBeta = cos(betaRad)
+        val xEcl = sph.distanceKm * cosBeta * cos(lambdaRad)
+        val yEcl = sph.distanceKm * cosBeta * sin(lambdaRad)
+        val zEcl = sph.distanceKm * sin(betaRad)
+
+        val cosEps = cos(meanEpsRad)
+        val sinEps = sin(meanEpsRad)
+        var xEq = xEcl
+        var yEq = yEcl * cosEps - zEcl * sinEps
+        var zEq = yEcl * sinEps + zEcl * cosEps
+
+        if (location != null) {
+            val thetaRad = meanSiderealTime(timeMillis, location.longitude).toDouble() * DEGREES_TO_RADIANS_D
+            val phiRad = location.latitude.toDouble() * DEGREES_TO_RADIANS_D
+            val obs = observerGeocentricKm(thetaRad, phiRad)
+            xEq -= obs[0]
+            yEq -= obs[1]
+            zEq -= obs[2]
+        }
+
+        val r = sqrt(xEq * xEq + yEq * yEq + zEq * zEq)
+        val unitOfDate = Vector3((xEq / r).toFloat(), (yEq / r).toFloat(), (zEq / r).toFloat())
+        val unitJ2000 = normalizeVector(precessDateToJ2000(unitOfDate, timeMillis))
+        val raDeg = normalizeAngle(getRaOfUnitGeocentricVector(unitJ2000).toDouble()).toFloat()
+        val decDeg = getDecOfUnitGeocentricVector(unitJ2000)
+        return RaDec(raDeg, decDeg)
+    }
+
+    /**
+     * Returns the Moon's true angular semi-diameter (radius) in degrees, using topocentric distance
+     * when [location] is provided (varies ~0.245° at apogee to ~0.280° at perigee).
+     */
+    fun getMoonAngularRadiusDeg(timeMillis: Long, location: LatLong? = null): Double {
+        val (moonEqKm, eqEqDeg) = getMoonApparentGeocentricKmAndEqEq(timeMillis)
+        val distKm = if (location != null) {
+            val thetaRad = (meanSiderealTime(timeMillis, location.longitude).toDouble() + eqEqDeg) * DEGREES_TO_RADIANS_D
+            val phiRad = location.latitude.toDouble() * DEGREES_TO_RADIANS_D
+            val obs = observerGeocentricKm(thetaRad, phiRad)
+            val dx = moonEqKm[0] - obs[0]
+            val dy = moonEqKm[1] - obs[1]
+            val dz = moonEqKm[2] - obs[2]
+            sqrt(dx * dx + dy * dy + dz * dz)
+        } else {
+            sqrt(moonEqKm[0] * moonEqKm[0] + moonEqKm[1] * moonEqKm[1] + moonEqKm[2] * moonEqKm[2])
+        }
+        return asin((MOON_RADIUS_KM / distKm).coerceIn(0.0, 1.0)) * RADIANS_TO_DEGREES_D
+    }
+
+    /**
+     * Returns the Sun's true angular semi-diameter (radius) in degrees from Earth-Sun distance
+     * (varies ~0.262° at aphelion to ~0.271° at perihelion).
+     */
+    fun getSunAngularRadiusDeg(timeMillis: Long): Double {
+        val earthHelio = SolarSystemBody.Earth.getHeliocentricCoordinates(timeMillis)
+        val distAU = sqrt(
+            earthHelio.x.toDouble() * earthHelio.x +
+                earthHelio.y.toDouble() * earthHelio.y +
+                earthHelio.z.toDouble() * earthHelio.z
+        ).coerceAtLeast(0.5)
+        return asin((SUN_RADIUS_AU / distAU).coerceIn(0.0, 1.0)) * RADIANS_TO_DEGREES_D
     }
 
     /**
@@ -170,19 +336,35 @@ object EphemerisCalculator {
     }
 
     /**
-     * Returns topocentric horizontal coordinates for the Moon using spherical parallax
-     * ($\arcsin(\sin\pi \cos h_{\text{geo}})$, < 1' residual omitting oblateness/2nd-order terms).
+     * Returns topocentric horizontal coordinates for the Moon using exact WGS84
+     * 3D vector parallax and nutation (apparent local sidereal time).
      */
     fun getMoonHorizontal(timeMillis: Long, location: LatLong): HorizontalCoords {
-        val geo = raDecToHorizontal(getMoonRaDec(timeMillis), timeMillis, location)
-        val distKm = ELP2000LunarTheory.getGeocentricDistanceKm(timeMillis)
-        val sinPi = EARTH_RADIUS_KM / distKm
-        val altGeoRad = geo.altitudeDeg * DEGREES_TO_RADIANS_D
-        val parallaxRad = asin((sinPi * cos(altGeoRad)).coerceIn(-1.0, 1.0))
-        return HorizontalCoords(
-            azimuthDeg = geo.azimuthDeg,
-            altitudeDeg = geo.altitudeDeg - parallaxRad * RADIANS_TO_DEGREES_D
-        )
+        val (moonEqKm, eqEqDeg) = getMoonApparentGeocentricKmAndEqEq(timeMillis)
+
+        val lastDeg = meanSiderealTime(timeMillis, location.longitude).toDouble() + eqEqDeg
+        val thetaRad = lastDeg * DEGREES_TO_RADIANS_D
+        val phiRad = location.latitude.toDouble() * DEGREES_TO_RADIANS_D
+
+        val obs = observerGeocentricKm(thetaRad, phiRad)
+        val dx = moonEqKm[0] - obs[0]
+        val dy = moonEqKm[1] - obs[1]
+        val dz = moonEqKm[2] - obs[2]
+
+        val cosTheta = cos(thetaRad)
+        val sinTheta = sin(thetaRad)
+        val sinPhi = sin(phiRad)
+        val cosPhi = cos(phiRad)
+        val proj = cosTheta * dx + sinTheta * dy
+        val south = sinPhi * proj - cosPhi * dz
+        val east = -sinTheta * dx + cosTheta * dy
+        val zenith = cosPhi * proj + sinPhi * dz
+
+        val rTopo = sqrt(dx * dx + dy * dy + dz * dz)
+        val azDeg = normalizeAngle(atan2(east, -south) * RADIANS_TO_DEGREES_D)
+        val altDeg = asin((zenith / rTopo).coerceIn(-1.0, 1.0)) * RADIANS_TO_DEGREES_D
+
+        return HorizontalCoords(azimuthDeg = azDeg, altitudeDeg = altDeg)
     }
 
     fun getGalacticCenterHorizontal(timeMillis: Long, location: LatLong): HorizontalCoords {

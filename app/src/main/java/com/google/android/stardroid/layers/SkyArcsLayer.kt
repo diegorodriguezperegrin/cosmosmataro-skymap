@@ -5,9 +5,12 @@ import android.content.res.Resources
 import android.graphics.Color
 import com.google.android.stardroid.control.AstronomerModel
 import com.google.android.stardroid.ephemeris.EphemerisCalculator
+import com.google.android.stardroid.math.DEGREES_TO_RADIANS_D
 import com.google.android.stardroid.math.RaDec
 import com.google.android.stardroid.math.Vector3
-import com.google.android.stardroid.math.updateFromRaDec
+import com.google.android.stardroid.math.getGeocentricCoords
+import com.google.android.stardroid.math.getPrecessionMatrix
+import com.google.android.stardroid.math.precessDateToJ2000
 import com.google.android.stardroid.renderables.ImagePrimitive
 import com.google.android.stardroid.renderables.LinePrimitive
 import com.google.android.stardroid.renderables.PointPrimitive
@@ -77,12 +80,12 @@ class SkyArcsLayer(
             raDecProvider = { t -> EphemerisCalculator.getSunRaDec(t) },
             outLines = lines
         )
-        // Moon arc (ice blue)
+        // Moon arc (ice blue) in J2000 with topocentric parallax matching Moon layer
         buildBodyArc(
             centerTime = centerTime,
             color = abgr(210, 144, 202, 249),
             lineWidth = 1.4f,
-            raDecProvider = { t -> EphemerisCalculator.getMoonRaDec(t) },
+            raDecProvider = { t -> EphemerisCalculator.getMoonRaDecJ2000(t, model.location) },
             outLines = lines
         )
         // Galactic Center arc (violet)
@@ -149,13 +152,21 @@ class SkyArcsLayer(
         centerTime: Long,
         raDecProvider: (Long) -> RaDec
     ): Vector3 {
-        val raDec = raDecProvider(time).copy()
+        val vJ2000 = getGeocentricCoords(raDecProvider(time))
+        val vDate = getPrecessionMatrix(time) * vJ2000
         val offsetMs = time - centerTime
-        val rotationDegrees = (offsetMs / 86_400_000.0) * 360.0
-        raDec.ra -= rotationDegrees.toFloat()
-        val v = Vector3(0f, 0f, 0f)
-        v.updateFromRaDec(raDec)
-        return v
+        // Rotate around the celestial pole of date by sidereal rate (86164.0905 s/day)
+        val angleRad = -(offsetMs / SIDEREAL_DAY_MS) * 2.0 * kotlin.math.PI
+        val cosA = kotlin.math.cos(angleRad).toFloat()
+        val sinA = kotlin.math.sin(angleRad).toFloat()
+        val vRot = Vector3(
+            vDate.x * cosA - vDate.y * sinA,
+            vDate.x * sinA + vDate.y * cosA,
+            vDate.z
+        )
+        val result = precessDateToJ2000(vRot, centerTime)
+        result.normalize()
+        return result
     }
 
     private fun addTick(
@@ -197,5 +208,6 @@ class SkyArcsLayer(
 
     companion object {
         const val PREF_SHOW_SKY_ARCS = "source_provider.sky_arcs"
+        private const val SIDEREAL_DAY_MS = 86_164_090.5
     }
 }

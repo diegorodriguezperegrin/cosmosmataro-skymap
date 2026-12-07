@@ -172,15 +172,15 @@ class HorizonPanoramaView @JvmOverloads constructor(
             val ts = start + i * ARC_STEP_MS
             val sun = EphemerisCalculator.getSunHorizontal(ts, obs)
             sunArcAz[i] = sun.azimuthDeg
-            sunArcAlt[i] = sun.altitudeDeg
+            sunArcAlt[i] = sun.apparentAltitudeDeg
 
             val moon = EphemerisCalculator.getMoonHorizontal(ts, obs)
             moonArcAz[i] = moon.azimuthDeg
-            moonArcAlt[i] = moon.altitudeDeg
+            moonArcAlt[i] = moon.apparentAltitudeDeg
 
             val gc = EphemerisCalculator.getGalacticCenterHorizontal(ts, obs)
             gcArcAz[i] = gc.azimuthDeg
-            gcArcAlt[i] = gc.altitudeDeg
+            gcArcAlt[i] = gc.apparentAltitudeDeg
         }
     }
 
@@ -213,8 +213,10 @@ class HorizonPanoramaView @JvmOverloads constructor(
         drawCachedArc(canvas, w, h, hFovDeg, vFovDeg, gcArcAz, gcArcAlt, Color.argb(140, 206, 147, 216))
 
         // 4. Celestial Bodies at true angular scale (behind mountain ridges!)
-        drawCelestialBody(canvas, w, h, hFovDeg, vFovDeg, sunCoords, 0.267, Color.rgb(255, 235, 140), "☀")
-        drawCelestialBody(canvas, w, h, hFovDeg, vFovDeg, moonCoords, 0.260, Color.rgb(245, 230, 185), "🌙")
+        val sunRadiusDeg = EphemerisCalculator.getSunAngularRadiusDeg(t)
+        val moonRadiusDeg = EphemerisCalculator.getMoonAngularRadiusDeg(t, obs)
+        drawCelestialBody(canvas, w, h, hFovDeg, vFovDeg, sunCoords, sunRadiusDeg, Color.rgb(255, 235, 140), "☀")
+        drawCelestialBody(canvas, w, h, hFovDeg, vFovDeg, moonCoords, moonRadiusDeg, Color.rgb(245, 230, 185), "🌙")
         drawCelestialBody(canvas, w, h, hFovDeg, vFovDeg, gcCoords, 0.50, Color.rgb(206, 147, 216), "GC")
 
         // 5. Layered Terrarium Mountain Silhouettes (far -> near)
@@ -355,7 +357,7 @@ class HorizonPanoramaView @JvmOverloads constructor(
         val dAz = wrap180(coords.azimuthDeg - cameraAzimuthDeg)
         if (abs(dAz) > hFovDeg * 0.6) return
         val px = azToScreenX(coords.azimuthDeg, w, hFovDeg)
-        val py = altToScreenY(coords.altitudeDeg, h, vFovDeg)
+        val py = altToScreenY(coords.apparentAltitudeDeg, h, vFovDeg)
         val radiusPx = ((angularRadiusDeg / (vFovDeg * 0.5)) * (h * 0.5)).toFloat().coerceAtLeast(dp(3f))
 
         bodyPaint.color = color

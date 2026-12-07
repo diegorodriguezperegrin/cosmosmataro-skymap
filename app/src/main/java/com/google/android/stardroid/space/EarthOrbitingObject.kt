@@ -1,6 +1,6 @@
 package com.google.android.stardroid.space
 
-import com.google.android.stardroid.ephemeris.ELP2000LunarTheory
+import com.google.android.stardroid.ephemeris.EphemerisCalculator
 import com.google.android.stardroid.ephemeris.SolarSystemBody
 import com.google.android.stardroid.math.*
 import com.google.android.stardroid.math.MathUtils.cos
@@ -14,15 +14,14 @@ import java.util.Date
  */
 abstract class EarthOrbitingObject(solarSystemBody : SolarSystemBody) : SolarSystemObject(solarSystemBody) {
     override fun getRaDec(date: Date, location: LatLong?): RaDec {
-        // 1. Get Geocentric Vector (Equatorial)
-        // For Moon, we use ELP2000 directly to avoid float32 precision loss from (Earth + Moon) - Earth
-        val geoVector = if (solarSystemBody == SolarSystemBody.Moon) {
-            ELP2000LunarTheory.getGeocentricCoordinates(date.time)
-        } else {
-            val myHelio = solarSystemBody.getHeliocentricCoordinates(date.time)
-            val earthHelio = SolarSystemBody.Earth.getHeliocentricCoordinates(date.time)
-            myHelio - earthHelio
+        // For Moon, use EphemerisCalculator's full Meeus Ch. 47 + WGS84 topocentric parallax precessed to J2000.0
+        if (solarSystemBody == SolarSystemBody.Moon) {
+            return EphemerisCalculator.getMoonRaDecJ2000(date.time, location)
         }
+        // 1. Get Geocentric Vector (Equatorial)
+        val myHelio = solarSystemBody.getHeliocentricCoordinates(date.time)
+        val earthHelio = SolarSystemBody.Earth.getHeliocentricCoordinates(date.time)
+        val geoVector = myHelio - earthHelio
         val geoEqu = convertToEquatorialCoordinates(geoVector) 
         // geoEqu is (x, y, z) in Equatorial Frame (J2000). 
         // We need RA, Dec, and Distance (AU)
