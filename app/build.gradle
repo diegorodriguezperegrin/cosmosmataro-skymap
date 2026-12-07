@@ -104,7 +104,7 @@ android {
             applicationIdSuffix ".debug"
             versionNameSuffix "-dev"
             resValue "string", "search_suggest_authority", "org.cosmosmataro.skymap.debug.searchterms"
-            manifestPlaceholders = [appName: "Cosmos Sky Map Dev"]
+            manifestPlaceholders = [appName: "DEV SkyMap"]
         }
     }
 
