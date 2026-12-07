@@ -13,6 +13,7 @@
 // limitations under the License.
 package com.google.android.stardroid.renderer
 
+import android.opengl.GLES20
 import android.opengl.Matrix
 import android.util.Log
 import com.google.android.stardroid.math.MathUtils
@@ -34,10 +35,10 @@ class OverlayManager(layer: Int, manager: TextureManager) : RendererObjectManage
     private var mMustUpdateTransformedOrientation = true
 
     private var mSearching = false
+    private var mTargetVector: Vector3? = null
     private val mSearchHelper = SearchHelper()
     private val mProjectionMatrix = FloatArray(16)
 
-    // private ColoredQuad mDarkQuad = null; // Unused in original code (commented out draw calls)
     private val mSearchArrow = SearchArrow()
     private val mCrosshair = CrosshairOverlay()
 
@@ -48,9 +49,8 @@ class OverlayManager(layer: Int, manager: TextureManager) : RendererObjectManage
     }
 
     override fun reload(gl: GL10?, fullReload: Boolean) {
-        val res = renderState!!.resources
-        // Ensure GL and Res are not null before passing to these methods
-        if (gl != null && res != null) {
+        val res = renderState?.resources
+        if (gl != null) {
             mSearchArrow.reloadTextures(gl, res, textureManager)
             mCrosshair.reloadTextures(gl, res, textureManager)
         }
@@ -74,8 +74,6 @@ class OverlayManager(layer: Int, manager: TextureManager) : RendererObjectManage
             mSearchArrow.resize(gl, screenWidth, screenHeight, searchTargetRadius)
             mCrosshair.resize(gl, screenWidth, screenHeight)
         }
-
-        // mDarkQuad = new ColoredQuad(...) // Unused
     }
 
     fun setViewOrientation(lookDir: Vector3, upDir: Vector3) {
@@ -88,6 +86,13 @@ class OverlayManager(layer: Int, manager: TextureManager) : RendererObjectManage
         if (mTextureShaderProgram == null || gl == null) {
             return
         }
+
+        // Clean GL state to ensure TexturedQuad attributes are not corrupted by previous passes
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0)
+        GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, 0)
+        GLES20.glDisable(GLES20.GL_CULL_FACE)
+        GLES20.glDisable(GLES20.GL_DEPTH_TEST)
+
         mTextureShaderProgram!!.useProgram()
 
         updateTransformedOrientationIfNecessary()
@@ -95,10 +100,8 @@ class OverlayManager(layer: Int, manager: TextureManager) : RendererObjectManage
         val projectionMatrix = mProjectionMatrix
 
         if (mSearching) {
-            mSearchHelper.setTransform(renderState!!.transformToDeviceMatrix)
+            mSearchHelper.setTransform(renderState?.transformToDeviceMatrix)
             mSearchHelper.checkState()
-
-            // float transitionFactor = mSearchHelper.getTransitionFactor();
 
             // Draw the crosshair.
             mCrosshair.draw(
@@ -113,17 +116,17 @@ class OverlayManager(layer: Int, manager: TextureManager) : RendererObjectManage
             )
         }
 
-        // Disable vertex arrays managed by TexturedQuad/Shader is good practice?
-        // TexturedQuad mostly handles it.
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0)
+        GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, 0)
     }
 
     // viewerUp MUST be normalized.
     fun setViewerUpDirection(viewerUp: Vector3) {
-        // Log.d("OverlayManager", "Setting viewer up " + viewerUp);
-        if (MathUtils.abs(viewerUp.y) < 0.999f) {
+        val clampedY = viewerUp.y.coerceIn(-1f, 1f)
+        if (MathUtils.abs(clampedY) < 0.999f) {
             var cp = viewerUp * Vector3(0f, 1f, 0f)
             cp = cp.normalizedCopy()
-            mGeoToViewerTransform = Matrix4x4.createRotation(MathUtils.acos(viewerUp.y), cp)
+            mGeoToViewerTransform = Matrix4x4.createRotation(MathUtils.acos(clampedY), cp)
         } else {
             mGeoToViewerTransform = Matrix4x4.createIdentity()
         }
@@ -133,21 +136,28 @@ class OverlayManager(layer: Int, manager: TextureManager) : RendererObjectManage
     fun enableSearchOverlay(target: Vector3, targetName: String) {
         Log.d("OverlayManager", "Searching for $target")
         mSearching = true
-        mSearchHelper.setTransform(renderState!!.transformToDeviceMatrix)
+        mTargetVector = target
+        mSearchHelper.setTransform(renderState?.transformToDeviceMatrix)
         mSearchHelper.setTarget(target, targetName)
         val transformedPosition = Matrix4x4.multiplyMV(mGeoToViewerTransform, target)
         mSearchArrow.setTarget(transformedPosition)
+        mMustUpdateTransformedOrientation = true
         queueForReload(false)
     }
 
     fun disableSearchOverlay() {
         mSearching = false
+        mTargetVector = null
     }
 
     private fun updateTransformedOrientationIfNecessary() {
         if (mMustUpdateTransformedOrientation && mSearching) {
             mTransformedLookDir = Matrix4x4.multiplyMV(mGeoToViewerTransform, mLookDir)
             mTransformedUpDir = Matrix4x4.multiplyMV(mGeoToViewerTransform, mUpDir)
+            mTargetVector?.let {
+                val transformedPosition = Matrix4x4.multiplyMV(mGeoToViewerTransform, it)
+                mSearchArrow.setTarget(transformedPosition)
+            }
             mMustUpdateTransformedOrientation = false
         }
     }

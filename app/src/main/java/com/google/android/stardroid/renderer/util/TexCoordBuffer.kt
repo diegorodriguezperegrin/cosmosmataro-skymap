@@ -86,6 +86,7 @@ class TexCoordBuffer @JvmOverloads constructor(numVertices: Int = 0, useVBO: Boo
                 GLES20.glVertexAttribPointer(attributeLocation, 2, GLES20.GL_FLOAT, false, 0, 0)
             }
         } else {
+            GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0)
             GLES20.glVertexAttribPointer(
                 attributeLocation, 2, GLES20.GL_FLOAT, false, 0,
                 texCoordBuffer

@@ -1,7 +1,7 @@
 package com.google.android.stardroid.ephemeris
 
 import com.google.android.stardroid.math.Vector3
-import com.google.android.stardroid.math.DEGREES_TO_RADIANS
+import com.google.android.stardroid.math.DEGREES_TO_RADIANS_D
 import kotlin.math.*
 
 /**
@@ -47,9 +47,9 @@ object CometPhysics {
         // y = r * (sin(Omega) * cos(w+v) + cos(Omega) * sin(w+v) * cos(i))
         // z = r * (sin(w+v) * sin(i))
 
-        val iRad = inclinationDeg * DEGREES_TO_RADIANS
-        val nodeRad = ascendingNodeDeg * DEGREES_TO_RADIANS
-        val wRad = argPerihelionDeg * DEGREES_TO_RADIANS
+        val iRad = inclinationDeg * DEGREES_TO_RADIANS_D
+        val nodeRad = ascendingNodeDeg * DEGREES_TO_RADIANS_D
+        val wRad = argPerihelionDeg * DEGREES_TO_RADIANS_D
         
         // Argument of Latitude u = w + v
         val u = wRad + v
@@ -83,9 +83,9 @@ object CometPhysics {
             val mp = k * dt * sqrt(1.0 / (2.0 * q.pow(3)))
             
             // Solve 3M = 3s + s^3 for s = tan(v/2)
-            val w = 3.0 * mp
-            val y = (w + sqrt(w * w + 1.0)).pow(1.0 / 3.0)
-            val s = y - 1.0 / y
+            val w = 1.5 * mp
+            val u = cbrt(abs(w) + sqrt(w * w + 1.0))
+            val s = sign(w) * (u - 1.0 / u)
             
             val v = 2.0 * atan(s)
             val r = q * (1.0 + s * s)
@@ -103,7 +103,8 @@ object CometPhysics {
             // Normalize m to (-PI, PI] for numerical stability
             var mNorm = m % (2.0 * PI)
             if (mNorm > PI) mNorm -= 2.0 * PI
-            if (mNorm < -PI) mNorm += 2.0 * PI
+            if (mNorm <= -PI) mNorm += 2.0 * PI
+            if (mNorm == 0.0) return Pair(0.0, q)
 
             // Kepler's Equation: M = E - e * sin(E)
             var e0 = if (e > 0.8) {
@@ -140,8 +141,7 @@ object CometPhysics {
             val m = n * dt // Mean Anomaly
 
             // Hyperbolic Kepler: M = e * sinh(H) - H
-            var h0 = if (e < 1.6) m / e else m
-            if (m == 0.0) h0 = 0.0
+            var h0 = if (m == 0.0) 0.0 else sign(m) * ln(2.0 * abs(m) / e + 1.8)
             
             var h1 = 0.0
             var iter = 0

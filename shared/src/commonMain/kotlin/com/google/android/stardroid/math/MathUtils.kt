@@ -22,6 +22,8 @@ const val PI = kotlin.math.PI.toFloat()
 const val TWO_PI = 2f * PI
 const val DEGREES_TO_RADIANS = PI / 180.0f
 const val RADIANS_TO_DEGREES = 180.0f / PI
+const val DEGREES_TO_RADIANS_D = kotlin.math.PI / 180.0
+const val RADIANS_TO_DEGREES_D = 180.0 / kotlin.math.PI
 
 fun flooredMod(a: Float, n: Float) = (if (a < 0) a % n + n else a) % n
 

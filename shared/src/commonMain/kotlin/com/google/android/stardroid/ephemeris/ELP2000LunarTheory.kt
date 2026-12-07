@@ -1,7 +1,7 @@
 package com.google.android.stardroid.ephemeris
 
 import com.google.android.stardroid.math.Vector3
-import com.google.android.stardroid.math.julianCenturies
+import com.google.android.stardroid.math.julianCenturiesTT
 
 import kotlin.math.PI
 import kotlin.math.cos
@@ -25,7 +25,7 @@ object ELP2000LunarTheory {
     // Return Geocentric Rectangular Coordinates (X, Y, Z) in AU (to match Heliocentric system units when added)
     // Note: ELP2000 returns distance in km usually. We must convert.
     fun getGeocentricCoordinates(date: Long): Vector3 {
-        val t = julianCenturies(date)
+        val t = julianCenturiesTT(date)
         
         // Fundamental Arguments (Radians)
         // L' = Mean Longitude of Moon
@@ -39,8 +39,8 @@ object ELP2000LunarTheory {
         val L_prime = to2Pi(deg2rad * (218.3164477 + 481267.88123421 * t))
         val D = to2Pi(deg2rad * (297.8501921 + 445267.1114034 * t))
         val M = to2Pi(deg2rad * (357.5291092 + 35999.0502909 * t))
-        val M_prime = to2Pi(deg2rad * (134.96292 + 477198.8675055 * t))
-        val F = to2Pi(deg2rad * (93.2728327 + 483202.0175273 * t))
+        val M_prime = to2Pi(deg2rad * (134.9633964 + 477198.8675055 * t))
+        val F = to2Pi(deg2rad * (93.2720950 + 483202.0175273 * t))
 
         // Calculate Periodic Terms
         // 1. Longitude (Sigma l)
@@ -66,6 +66,20 @@ object ELP2000LunarTheory {
         val z = deltaAU * sin(beta)
 
         return Vector3(x.toFloat(), y.toFloat(), z.toFloat())
+    }
+
+    /**
+     * Returns the geocentric distance to the Moon in kilometers (Meeus Ch. 47).
+     */
+    fun getGeocentricDistanceKm(date: Long): Double {
+        val t = julianCenturiesTT(date)
+        val deg2rad = API_RADS
+        val D = to2Pi(deg2rad * (297.8501921 + 445267.1114034 * t))
+        val M = to2Pi(deg2rad * (357.5291092 + 35999.0502909 * t))
+        val M_prime = to2Pi(deg2rad * (134.9633964 + 477198.8675055 * t))
+        val F = to2Pi(deg2rad * (93.2720950 + 483202.0175273 * t))
+        val sigmaR = calculateSeries(MOON_R_ARGS, MOON_R_COEFFS, D, M, M_prime, F)
+        return 385000.56 + sigmaR / 1000.0
     }
 
     // Calculate sum of terms: A * sin(i1*D + i2*M + i3*M' + i4*F)
@@ -135,8 +149,8 @@ object ELP2000LunarTheory {
         intArrayOf(0, 0, 0, 1),
         intArrayOf(0, 0, 1, 1),
         intArrayOf(0, 0, 1, -1),
-        intArrayOf(2, 0, -1, 1),
-        intArrayOf(2, 0, 0, 1)
+        intArrayOf(2, 0, 0, -1),
+        intArrayOf(2, 0, -1, 1)
     )
     private val MOON_B_COEFFS = doubleArrayOf(
         5128122.0, 280602.0, 277693.0, 173237.0, 55413.0

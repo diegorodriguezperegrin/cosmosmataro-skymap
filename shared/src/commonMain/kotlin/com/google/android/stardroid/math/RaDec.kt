@@ -61,7 +61,9 @@ data class RaDec(
         }
 
         fun decDegreesFromDMS(d: Float, m: Float, s: Float): Float {
-            return d + m / 60 + s / 60 / 60
+            val isNegative = d < 0f || (d == 0f && (1f / d) < 0f)
+            val sign = if (isNegative) -1f else 1f
+            return sign * (kotlin.math.abs(d) + kotlin.math.abs(m) / 60f + kotlin.math.abs(s) / 3600f)
         }
 
         fun fromGeocentricCoords(coords: Vector3): RaDec {

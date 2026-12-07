@@ -112,5 +112,7 @@ class SimpleLineObjectManager(layer: Int, textureManager: TextureManager) :
         GLES20.glDisableVertexAttribArray(shaderProgram!!.aPositionLocation)
         GLES20.glDisableVertexAttribArray(shaderProgram!!.aColorLocation)
         GLES20.glDisableVertexAttribArray(shaderProgram!!.aTexCoordLocation)
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0)
+        GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, 0)
     }
 }

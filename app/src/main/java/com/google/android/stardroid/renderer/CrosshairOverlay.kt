@@ -29,21 +29,36 @@ import javax.microedition.khronos.opengles.GL10
 class CrosshairOverlay {
     private var mQuad: TexturedQuad? = null
     private var mTex: TextureReference? = null
-    private val model = FloatArray(16)
+    private var mScreenWidth: Int = 0
+    private var mScreenHeight: Int = 0
     private val mvp = FloatArray(16)
 
     fun reloadTextures(gl: GL10, res: Resources?, textureManager: TextureManager) {
         // Load the crosshair texture.
-        mTex = textureManager.getTextureFromResource(gl, R.drawable.reticle_transparent)
+        mTex = textureManager.getTextureFromResource(gl, R.drawable.crosshair)
+        if (mQuad != null) {
+            mQuad?.setTexture(mTex)
+        } else if (mScreenWidth > 0 && mScreenHeight > 0 && mTex != null) {
+            mQuad = TexturedQuad(
+                mTex!!,
+                0f, 0f, 0f,
+                40.0f / mScreenWidth, 0f, 0f,
+                0f, 40.0f / mScreenHeight, 0f
+            )
+        }
     }
 
     fun resize(gl: GL10?, screenWidth: Int, screenHeight: Int) {
-        mQuad = TexturedQuad(
-            mTex!!,
-            0f, 0f, 0f,
-            40.0f / screenWidth, 0f, 0f,
-            0f, 40.0f / screenHeight, 0f
-        )
+        mScreenWidth = screenWidth
+        mScreenHeight = screenHeight
+        if (mTex != null) {
+            mQuad = TexturedQuad(
+                mTex!!,
+                0f, 0f, 0f,
+                40.0f / screenWidth, 0f, 0f,
+                0f, 40.0f / screenHeight, 0f
+            )
+        }
     }
 
     fun draw(
@@ -52,13 +67,14 @@ class CrosshairOverlay {
     ) {
         // Return if the label has a negative z.
         val position = searchHelper.getTransformedPosition()
-        if (position!!.z < 0) {
+        if (position == null || position.z < 0) {
             return
         }
 
-        Matrix.setIdentityM(model, 0)
-        Matrix.translateM(model, 0, position.x, position.y, 0f)
-        Matrix.multiplyMM(mvp, 0, projectionMatrix, 0, model, 0)
+        // Crosshair is specified directly in Normalized Device Coordinates (NDC).
+        // Identity projection with translation to (position.x, position.y) renders it centered on target.
+        Matrix.setIdentityM(mvp, 0)
+        Matrix.translateM(mvp, 0, position.x, position.y, 0f)
 
         val period = 1000
         val time = System.currentTimeMillis()
@@ -77,7 +93,7 @@ class CrosshairOverlay {
         GLES20.glEnable(GLES20.GL_BLEND)
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
 
-        mQuad!!.draw(gl, shader, mvp, r, g, b, a)
+        mQuad?.draw(gl, shader, mvp, r, g, b, a)
 
         GLES20.glDisable(GLES20.GL_BLEND)
     }

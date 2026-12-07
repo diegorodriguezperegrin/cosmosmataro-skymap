@@ -27,6 +27,15 @@ fun julianCenturies(timeInMillis: Long): Double {
 }
 
 /**
+ * Calculates the number of Julian Centuries in Terrestrial Time (TT) from J2000.0
+ * for ephemerides such as ELP-2000.
+ */
+fun julianCenturiesTT(timeInMillis: Long, deltaTSeconds: Double = 69.2): Double {
+    val jdTT = julianDay(timeInMillis) + deltaTSeconds / 86400.0
+    return (jdTT - 2451545.0) / 36525.0
+}
+
+/**
  * Calculates the Julian Day for a given timestamp (milliseconds since Unix Epoch).
  */
 fun julianDay(timeInMillis: Long): Double {
@@ -71,7 +80,7 @@ fun normalizeHours(time: Double): Double {
  */
 fun clockTimeFromHrs(universalTime: Double): IntArray {
     val hms = IntArray(3)
-    val totalSeconds = round(universalTime * SECONDS_PER_HOUR).toLong()
+    val totalSeconds = ((round(universalTime * SECONDS_PER_HOUR).toLong() % 86400L) + 86400L) % 86400L
     hms[0] = (totalSeconds / 3600).toInt()
     hms[1] = ((totalSeconds % 3600) / 60).toInt()
     hms[2] = (totalSeconds % 60).toInt()

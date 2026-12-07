@@ -45,7 +45,7 @@ data class LatLong(private val _latitudeDeg: Float, private val _longitudeDeg: F
             longitude,
             latitude
         )
-        val cosTheta = thisPnt.cosineSimilarity(otherPnt)
+        val cosTheta = thisPnt.cosineSimilarity(otherPnt).coerceIn(-1f, 1f)
         return MathUtils.acos(cosTheta) * 180f / PI
     }
 }

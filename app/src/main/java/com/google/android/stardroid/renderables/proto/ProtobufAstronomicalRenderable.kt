@@ -96,8 +96,19 @@ class ProtobufAstronomicalRenderable(
         return processed.build()
     }
 
+    private val resourcePackageName: String by lazy {
+        try {
+            resources.getResourcePackageName(R.string.missing_label)
+        } catch (e: Exception) {
+            PACKAGE
+        }
+    }
+
     private fun toInt(stringId: String): Int {
-        val resourceId = resources.getIdentifier(stringId, "string", PACKAGE)
+        var resourceId = resources.getIdentifier(stringId, "string", resourcePackageName)
+        if (resourceId == 0) {
+            resourceId = resources.getIdentifier(stringId, "string", PACKAGE)
+        }
         return if (resourceId == 0) R.string.missing_label else resourceId
     }
 

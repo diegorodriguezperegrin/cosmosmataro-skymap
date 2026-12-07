@@ -86,6 +86,7 @@ class VertexBuffer @JvmOverloads constructor(numVertices: Int = 0, useVBO: Boole
                 GLES20.glVertexAttribPointer(attributeLocation, 3, GLES20.GL_FLOAT, false, 0, 0)
             }
         } else {
+            GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0)
             GLES20.glVertexAttribPointer(
                 attributeLocation, 3, GLES20.GL_FLOAT, false, 0,
                 positionBuffer

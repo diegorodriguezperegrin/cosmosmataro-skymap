@@ -101,6 +101,22 @@ class ImagePrimitive(
         this.image = bitmap
     }
 
+    constructor(
+        coords: Vector3,
+        resources: Resources,
+        bitmap: Bitmap,
+        u: Vector3,
+        v: Vector3
+    ) : this(coords, resources, 0, up, 1.0f) {
+        this.image = bitmap
+        this.ux = u.x
+        this.uy = u.y
+        this.uz = u.z
+        this.vx = v.x
+        this.vy = v.y
+        this.vz = v.z
+    }
+
     init {
         setUpVector(upVec)
         if (id != 0) {

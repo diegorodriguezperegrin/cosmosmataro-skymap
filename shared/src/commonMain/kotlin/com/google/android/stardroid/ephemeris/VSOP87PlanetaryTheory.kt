@@ -11,6 +11,10 @@ import kotlin.math.sin
  * VSOP87 Implementation (Truncated for Mobile).
  * Calculates Heliocentric Ecliptic Coordinates (L, B, R) and converts to Rectangular (X, Y, Z).
  */
+@Deprecated(
+    "Truncated VSOP87 implementation has constant radii, fixed precession patches, and corrupted terms; " +
+        "use SolarSystemBody Keplerian elements instead."
+)
 object VSOP87PlanetaryTheory {
 
     // Helper to calculate series sum

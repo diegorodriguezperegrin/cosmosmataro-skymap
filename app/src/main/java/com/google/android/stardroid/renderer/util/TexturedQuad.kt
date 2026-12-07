@@ -31,7 +31,11 @@ class TexturedQuad(
 ) {
     private val texCoords: TexCoordBuffer = TexCoordBuffer(12)
     private val position: VertexBuffer = VertexBuffer(12)
-    private val texture: TextureReference? = tex
+    private var texture: TextureReference? = tex
+
+    fun setTexture(tex: TextureReference?) {
+        this.texture = tex
+    }
 
     /**
      * Constructs the textured quad.
@@ -73,7 +77,7 @@ class TexturedQuad(
         if (texture == null) return
 
         gl.glEnable(GL10.GL_TEXTURE_2D)
-        texture.bind(gl)
+        texture!!.bind(gl)
         gl.glEnableClientState(GL10.GL_VERTEX_ARRAY)
         gl.glEnableClientState(GL10.GL_TEXTURE_COORD_ARRAY)
         gl.glDisableClientState(GL10.GL_COLOR_ARRAY)
@@ -91,7 +95,10 @@ class TexturedQuad(
         mvpMatrix: FloatArray, r: Float, g: Float, b: Float, a: Float
     ) {
         if (texture == null) return
-        shader.setUniforms(mvpMatrix, texture.textureId, r, g, b, a)
+        shader.setUniforms(mvpMatrix, texture!!.textureId, r, g, b, a)
+
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0)
+        GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, 0)
 
         // Bind attributes
         // Position
@@ -101,7 +108,7 @@ class TexturedQuad(
         texCoords.bindToAttribute(gl, shader.aTexCoordLocation)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
 
-        // Cleanup?
+        // Cleanup
         GLES20.glDisableVertexAttribArray(shader.aPositionLocation)
         GLES20.glDisableVertexAttribArray(shader.aTexCoordLocation)
     }

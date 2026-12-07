@@ -39,7 +39,7 @@ fun getRaOfUnitGeocentricVector(v: Vector3): Float {
 /** Returns the declination in degrees from the given vector assuming it's a unit vector in Geocentric coordinates  */
 fun getDecOfUnitGeocentricVector(v: Vector3): Float {
     // Assumes unit sphere.
-    return RADIANS_TO_DEGREES * asin(v.z)
+    return RADIANS_TO_DEGREES * asin(v.z.coerceIn(-1f, 1f))
 }
 
 /**
@@ -68,6 +68,42 @@ fun convertToEquatorialCoordinates(earthOrbitalPlane : Vector3): Vector3 {
         earthOrbitalPlane.y * cos(OBLIQUITY) - earthOrbitalPlane.z * sin(OBLIQUITY),
         earthOrbitalPlane.y * sin(OBLIQUITY) + earthOrbitalPlane.z * cos(OBLIQUITY)
     )
+}
+
+/**
+ * Converts J2000 equatorial coordinates to J2000 ecliptic coordinates (inverse of [convertToEquatorialCoordinates]).
+ */
+fun convertToEclipticCoordinates(equatorialJ2000: Vector3): Vector3 {
+    return Vector3(
+        equatorialJ2000.x,
+        equatorialJ2000.y * cos(OBLIQUITY) + equatorialJ2000.z * sin(OBLIQUITY),
+        -equatorialJ2000.y * sin(OBLIQUITY) + equatorialJ2000.z * cos(OBLIQUITY)
+    )
+}
+
+/**
+ * Converts ecliptic coordinates of date to equatorial coordinates of date using the mean
+ * obliquity of the ecliptic at [timeInMillis].
+ */
+fun convertToEquatorialCoordinatesOfDate(eclipticOfDate: Vector3, timeInMillis: Long): Vector3 {
+    val t = julianCenturies(timeInMillis)
+    val epsRad = (23.4392911 - 0.013004167 * t) * DEGREES_TO_RADIANS_D
+    val cosEps = kotlin.math.cos(epsRad).toFloat()
+    val sinEps = kotlin.math.sin(epsRad).toFloat()
+    return Vector3(
+        eclipticOfDate.x,
+        eclipticOfDate.y * cosEps - eclipticOfDate.z * sinEps,
+        eclipticOfDate.y * sinEps + eclipticOfDate.z * cosEps
+    )
+}
+
+/**
+ * Precesses an equatorial vector from the Mean Equinox of Date back to J2000.0 (P^T * v_Date).
+ */
+fun precessDateToJ2000(eqOfDate: Vector3, timeInMillis: Long): Vector3 {
+    val pInv = getPrecessionMatrix(timeInMillis)
+    pInv.transpose()
+    return pInv * eqOfDate
 }
 
 /**
@@ -111,7 +147,7 @@ fun convertScreenToSky(screenX: Float, screenY: Float, invertedTransform: Matrix
  * P transforms coordinates from the Mean Equinox of J2000.0 to the Mean Equinox of Date.
  * v_Date = P * v_J2000
  *
- * Implements IAU 2006 Precession (Capitaine et al. 2003).
+ * Implements IAU 1976 Precession (Lieske et al. 1977).
  *
  * @param timeInMillis Time in milliseconds since the epoch.
  * @return 3x3 Precession Matrix
@@ -134,8 +170,8 @@ fun getPrecessionMatrix(timeInMillis: Long): Matrix3x3 {
     val diffMillis = timeInMillis - j2000Millis
     val t = diffMillis / (36525.0 * 24.0 * 3600.0 * 1000.0) // Julian Centuries
 
-    // IAU 2006 Precession Angles (arcseconds)
-    // Capitaine et al. 2003, A&A 412, 567-586
+    // IAU 1976 Precession Angles (arcseconds)
+    // Lieske et al. 1977
     /*
     zeta_A = 2306.2181 * T + 0.30188 * T^2 + 0.017998 * T^3
     z_A    = 2306.2181 * T + 1.09468 * T^2 + 0.018203 * T^3
@@ -146,7 +182,7 @@ fun getPrecessionMatrix(timeInMillis: Long): Matrix3x3 {
     val thetaA_arcsec = 2004.3109 * t - 0.42665 * t * t - 0.041833 * t * t * t
 
     // Convert to radians
-    val arcsecToRad = (1.0 / 3600.0) * DEGREES_TO_RADIANS
+    val arcsecToRad = (1.0 / 3600.0) * DEGREES_TO_RADIANS_D
     val zetaA = zetaA_arcsec * arcsecToRad
     val zA = zA_arcsec * arcsecToRad
     val thetaA = thetaA_arcsec * arcsecToRad

@@ -14,12 +14,13 @@
 package com.google.android.stardroid.ephemeris
 
 
-import com.google.android.stardroid.math.MathUtils.sin
-import com.google.android.stardroid.math.MathUtils.cos
-import com.google.android.stardroid.math.MathUtils.abs
-import com.google.android.stardroid.math.MathUtils.sqrt
-import com.google.android.stardroid.math.MathUtils.tan
 import com.google.android.stardroid.math.mod2pi
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 
 /**
@@ -58,30 +59,30 @@ data class OrbitalElements(
     // e - orbit eccentricity
     // Return value is in radians.
     private fun calculateTrueAnomaly(m: Float, e: Float): Float {
-        // initial approximation of eccentric anomaly
-        var e0 = m + e * sin(m) * (1.0f + e * cos(m))
-        var e1: Float
+        val eD = e.toDouble()
+        val twoPi = 2.0 * PI
+        var mNorm = m.toDouble() % twoPi
+        if (mNorm > PI) mNorm -= twoPi
+        if (mNorm <= -PI) mNorm += twoPi
 
-        // iterate to improve accuracy
+        // initial approximation of eccentric anomaly in Double
+        var e0 = mNorm + eD * sin(mNorm) * (1.0 + eD * cos(mNorm))
+        var e1: Double
+
         var counter = 0
         do {
             e1 = e0
-            e0 = e1 - (e1 - e * sin(e1) - m) / (1.0f - e * cos(e1))
+            e0 = e1 - (e1 - eD * sin(e1) - mNorm) / (1.0 - eD * cos(e1))
             if (counter++ > 100) {
                 println("$TAG: Failed to converge! Exiting.")
-                println("$TAG: e1 = $e1, e0 = $e0")
-                println("$TAG: diff = " + abs(e0 - e1))
                 break
             }
-        } while (abs(e0 - e1) > EPSILON)
+        } while (abs(e0 - e1) > EPSILON_D)
 
-        // convert eccentric anomaly to true anomaly
-        val v = 2f * kotlin.math.atan(
-            sqrt((1 + e) / (1 - e))
-                    * tan(0.5f * e0)
-        )
-        return mod2pi(v)
+        // convert eccentric anomaly to true anomaly without tan(e0/2) singularity
+        val v = atan2(sqrt(1.0 - eD * eD) * sin(e0), cos(e0) - eD)
+        return mod2pi(v.toFloat())
     }
 }
 
-private const val EPSILON = 1.0e-6f
+private const val EPSILON_D = 1.0e-10

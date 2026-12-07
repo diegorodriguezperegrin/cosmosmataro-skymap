@@ -84,6 +84,7 @@ class ColorBuffer @JvmOverloads constructor(numVertices: Int = 0, useVBO: Boolea
                 )
             }
         } else {
+            GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0)
             GLES20.glVertexAttribPointer(
                 attributeLocation, 4, GLES20.GL_UNSIGNED_BYTE, true, 0,
                 colorBuffer
